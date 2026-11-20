@@ -1,0 +1,10 @@
+{
+  "name": "fisgraf",
+  "version": "1.0.0",
+  "description": "FisGraf y FisErr, de Martín Álvarez de Araya: propagación de errores (GUM, Monte Carlo), ajuste de modelos con incertidumbres y gráficos científicos en LaTeX/pgfplots. Uso gratuito citando al autor.",
+  "author": { "name": "Martín Álvarez de Araya", "url": "https://github.com/malvarezdam" },
+  "homepage": "https://github.com/malvarezdam/FisGraf-FisErr",
+  "repository": "https://github.com/malvarezdam/FisGraf-FisErr",
+  "license": "SEE LICENSE IN LICENSE",
+  "keywords": ["física", "errores", "incertidumbre", "ajuste", "gráficos", "latex", "pgfplots", "laboratorio"]
+}

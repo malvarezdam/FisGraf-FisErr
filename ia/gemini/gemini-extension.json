@@ -1,0 +1,13 @@
+{
+  "name": "fisgraf",
+  "version": "1.0.0",
+  "description": "FisGraf y FisErr, de Martín Álvarez de Araya: propagación de errores, ajuste de modelos con incertidumbres y gráficos científicos en LaTeX. Uso gratuito citando al autor.",
+  "contextFileName": "GEMINI.md",
+  "mcpServers": {
+    "fisgraf": {
+      "command": "${extensionPath}${/}fisgraf-cli.exe",
+      "args": ["mcp"],
+      "timeout": 300000
+    }
+  }
+}

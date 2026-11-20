@@ -1,0 +1,42 @@
+FisGraf para Claude: paquete portable
+=====================================
+
+FisGraf y FisErr © 2026 Martín Álvarez de Araya. Todos los derechos reservados.
+Uso gratuito, citando siempre al autor; prohibido venderlo o presentarlo
+como propio (ver LICENSE).
+
+Le da a Claude (Claude Code, o la pestaña Code de la app de escritorio) una
+herramienta para propagar errores, ajustar modelos a datos y crear gráficos
+científicos en LaTeX, con los mismos cálculos que FisGraf y FisErr.
+
+Instalación
+-----------
+Opción A, solo para un proyecto:
+  Descomprime IA_Claude.zip en la carpeta raíz del proyecto.
+  Debe quedar así:
+      tu-proyecto\.claude\skills\fisgraf\SKILL.md
+      tu-proyecto\.claude\skills\fisgraf\fisgraf-cli.exe
+      ...
+  Si el proyecto ya tiene una carpeta .claude, se combinan sin problema.
+
+Opción B, para todos tus proyectos:
+  Copia la carpeta .claude\skills\fisgraf a
+      C:\Users\<tu usuario>\.claude\skills\fisgraf
+
+Opción C, con el plugin (se actualiza solo). En Claude Code escribe:
+      /plugin marketplace add malvarezdam/FisGraf-FisErr
+      /plugin install fisgraf@fisgraf-fiserr
+
+Para el chat de Claude Desktop, usa el instalador del servidor MCP
+(ia/instalar.ps1 en el repositorio).
+
+Abre una conversación nueva de Claude en ese proyecto y pídele cosas como:
+  - «calcula el error de g = 4π²L/T² con L = 1,000 ± 0,001 m y T = 2,007 ± 0,005 s»
+  - «ajusta los datos de medidas.xlsx a una exponencial y dame τ con su error»
+  - «haz un gráfico con barras de error y R² de este CSV»
+Claude usará la herramienta en vez de calcular a mano.
+
+Requisitos
+----------
+- Windows 10 u 11. Los errores y los ajustes no necesitan instalar nada.
+- Para los gráficos: MiKTeX (https://miktex.org) o TeX Live.

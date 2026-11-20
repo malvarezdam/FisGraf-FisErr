@@ -415,3 +415,8 @@ Copia el mensaje de la fase en un chat nuevo abierto **en esta carpeta**. `CLAUD
   - `crear_distribucion.bat` ya no llama a `ia\crear_paquetes.bat`, que no existe; `manual/compilar.bat` ya no menciona el manual completo.
   - Zips portables regenerados y subidos a la Release v1.0.0, que ahora apunta a este commit. `IA_fisgraf-cli.exe` no cambió (la skill comprueba su SHA-256).
   - GitHub: descripción, temas y web del repositorio; wiki y proyectos desactivados.
+- [x] **Parte de IA de vuelta en GitHub, gratuita** (pedido del usuario, 2026-11-20)
+  - Se restauraron desde `respaldo_repo_antes_de_limpiar.bundle` la carpeta `ia/` (skill, plugin, `fisgraf-cli`, servidor MCP, Codex y Gemini), `AGENTS.md`, `.claude-plugin/marketplace.json` y el manual completo. Se deshicieron los cambios de los commits que la retiraron: README, manuales, CLAUDE.md, Cargo y scripts.
+  - El README ya no enlaza a Agensi. Indica que hace falta un agente con terminal en Windows (los chats web no sirven) y menciona Antigravity.
+  - SKILL.md toma de la versión de Agensi la descarga con permiso desde la URL fija de v1.0.0 y la comprobación SHA-256. La versión sigue siendo 1.0.0.
+  - Faltan en la Release v1.0.0 `IA_Claude.zip`, `IA_ChatGPT-Codex.zip` e `IA_Gemini.zip` (se arman con `ia/crear_paquetes.bat`). No hay que reemplazar `IA_fisgraf-cli.exe`.

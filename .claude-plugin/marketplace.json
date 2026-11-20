@@ -1,0 +1,15 @@
+{
+  "name": "fisgraf-fiserr",
+  "owner": { "name": "Martín Álvarez de Araya", "url": "https://github.com/malvarezdam" },
+  "metadata": {
+    "description": "FisGraf y FisErr, de Martín Álvarez de Araya: errores, ajustes y gráficos de física para Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "fisgraf",
+      "source": "./ia/claude",
+      "description": "Propagación de errores, ajuste de modelos con incertidumbres y gráficos científicos en LaTeX con fisgraf-cli.",
+      "version": "1.0.0"
+    }
+  ]
+}

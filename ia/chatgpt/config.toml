@@ -1,0 +1,10 @@
+# FisGraf para Codex (el agente de OpenAI incluido con ChatGPT).
+# FisGraf y FisErr (c) 2026 Martin Alvarez de Araya. Uso gratuito citando al autor.
+#
+# Agrega este bloque a %USERPROFILE%\.codex\config.toml y cambia la ruta por la
+# carpeta donde guardaste fisgraf-cli.exe (instalar.ps1 lo hace solo).
+[mcp_servers.fisgraf]
+command = 'C:\Users\TU_USUARIO\.fisgraf\fisgraf-cli.exe'
+args = ["mcp"]
+# Los graficos compilan LaTeX: la primera vez pueden tardar mas de un minuto.
+tool_timeout_sec = 300
