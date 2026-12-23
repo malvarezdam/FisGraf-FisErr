@@ -20,6 +20,7 @@
 \usepackage{enumitem}
 \usepackage{fancyhdr}
 \usepackage{titlesec}
+\usepackage{needspace}
 \usepackage[most]{tcolorbox}
 \usepackage{listings}
 \usepackage{siunitx}
@@ -47,6 +48,12 @@
 \titleformat{\subsection}{\large\bfseries\color{azul2}}{\thesubsection}{0.6em}{}
 \titlespacing*{\section}{0pt}{16pt}{8pt}
 \titlespacing*{\subsection}{0pt}{12pt}{4pt}
+
+% Un título de sección no queda solo al pie de la página.
+\makeatletter
+\AddToHook{cmd/section/before}{\needspace{9\baselineskip}}
+\AddToHook{cmd/subsection/before}{\if@nobreak\else\needspace{6\baselineskip}\fi}
+\makeatother
 
 \pagestyle{fancy}
 \fancyhf{}
@@ -138,7 +145,7 @@
 \end{titlepage}
 \fi
 
-\tableofcontents
+{\setlength{\parskip}{0pt}\tableofcontents}
 \newpage
 
 % ------------------------------------------------------------------ 1
@@ -685,6 +692,7 @@ $|\rho| > 0{,}95$ & Dos parámetros casi no se pueden separar con estos datos.\\
 \textbf{Redondeo (GUM):} la incertidumbre se da con 1 o 2 cifras significativas (regla del PDG) y el valor se redondea a la misma posición decimal: $9{,}793 \pm 0{,}021$, $239 \pm 4$.
 
 % ------------------------------------------------------------------ 7
+\needspace{16\baselineskip}
 \section{Problemas frecuentes}
 
 \iffiserr

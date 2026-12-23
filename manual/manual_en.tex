@@ -19,6 +19,7 @@
 \usepackage{enumitem}
 \usepackage{fancyhdr}
 \usepackage{titlesec}
+\usepackage{needspace}
 \usepackage[most]{tcolorbox}
 \usepackage{listings}
 \usepackage{siunitx}
@@ -45,6 +46,12 @@
 \titleformat{\subsection}{\large\bfseries\color{azul2}}{\thesubsection}{0.6em}{}
 \titlespacing*{\section}{0pt}{16pt}{8pt}
 \titlespacing*{\subsection}{0pt}{12pt}{4pt}
+
+% Un título de sección no queda solo al pie de la página.
+\makeatletter
+\AddToHook{cmd/section/before}{\needspace{9\baselineskip}}
+\AddToHook{cmd/subsection/before}{\if@nobreak\else\needspace{6\baselineskip}\fi}
+\makeatother
 
 \pagestyle{fancy}
 \fancyhf{}
@@ -697,6 +704,7 @@ $|\rho| > 0.95$ & Two parameters can hardly be separated with these data.\\\bott
 \textbf{Rounding (GUM):} the uncertainty is given with 1 or 2 significant figures (PDG rule) and the value is rounded to the same decimal place: $9.793 \pm 0.021$, $239 \pm 4$.
 
 % ------------------------------------------------------------------ 7
+\needspace{16\baselineskip}
 \section{Troubleshooting}
 
 \iffiserr

@@ -433,3 +433,4 @@ Copia el mensaje de la fase en un chat nuevo abierto **en esta carpeta**. `CLAUD
   - `manual/manual_en.tex`, con las mismas variantes que el español: `Manual_completo_EN.pdf`, `Manual_FisGraf_EN.pdf` y `Manual_FisErr_EN.pdf`. Los dos últimos van en los zips portables. `MANUAL.md` sigue solo en español.
   - La figura del manual en inglés sale de `examples/generar_figura_manual_en.rs`.
   - Las pruebas `tests/idioma.rs` fallan si en inglés aparece un número con coma.
+  - Manuales: un título de sección ya no queda solo al pie de la página, y el índice cabe en una (antes ocupaba dos y corría los números en el manual completo).
