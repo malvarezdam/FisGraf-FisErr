@@ -15,6 +15,7 @@ programa: basta con hacer doble clic en FisErr\FisErr.exe.
                              mediciones con su error y constantes -> valor
                              final con su error y la función del error.
   FisErr\Manual FisErr.pdf   Manual de uso.
+  FisErr\FisErr Manual (English).pdf   User manual in English.
 
 Notas
 -----

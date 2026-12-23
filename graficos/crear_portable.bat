@@ -21,6 +21,7 @@ if exist "%OUT%" rmdir /s /q "%OUT%"
 mkdir "%OUT%\FisGraf"
 copy /y target\portable\release\fisgraf.exe "%OUT%\FisGraf\FisGraf.exe" >nul
 copy /y graficos\Manual_FisGraf.pdf         "%OUT%\FisGraf\Manual FisGraf.pdf" >nul
+copy /y graficos\Manual_FisGraf_EN.pdf      "%OUT%\FisGraf\FisGraf Manual (English).pdf" >nul
 copy /y graficos\LEEME_portable.txt         "%OUT%\LEEME.txt" >nul
 copy /y LICENSE                             "%OUT%\LICENSE" >nul
 robocopy graficos\examples\proyectos "%OUT%\FisGraf\examples\proyectos" /e /njh /njs /nfl /ndl >nul

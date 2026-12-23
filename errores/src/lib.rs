@@ -8,7 +8,7 @@
 
 pub mod examples;
 
-use fisgraf::i18n::t;
+use fisgraf::i18n::{Lang, lang, t};
 use fisgraf::tf;
 use std::path::{Path, PathBuf};
 
@@ -195,9 +195,12 @@ impl FisErrApp {
                     }
                 }
             });
-            ui.menu_button(t("Ver", "View"), |ui| {
-                ui.checkbox(&mut self.file.decimal_comma, t("Coma decimal (9,80)", "Decimal comma (9,80)"));
-            });
+            // En inglés los números llevan siempre punto.
+            if lang() == Lang::Es {
+                ui.menu_button("Ver", |ui| {
+                    ui.checkbox(&mut self.file.decimal_comma, "Coma decimal (9,80)");
+                });
+            }
             fisgraf::i18n::menu(ui);
             ui.menu_button(t("Ayuda", "Help"), |ui| {
                 if ui.button(t("Acerca de FisErr…", "About FisErr…")).clicked() {
@@ -309,7 +312,7 @@ impl FisErrApp {
         egui::CentralPanel::default_margins().show(ui, |ui| {
             egui::ScrollArea::both().auto_shrink(false).show(ui, |ui| {
                 ui.label(RichText::new(t("Propagación de errores", "Error propagation")).heading());
-                let comma = self.file.decimal_comma;
+                let comma = fisgraf::i18n::decimal_comma(self.file.decimal_comma);
                 let Some(id) = self.selected else { return };
                 let Some(cfg) = self.file.calculations.iter_mut().find(|c| c.id == id) else { return };
                 self.calculator.ui(ui, cfg, comma);

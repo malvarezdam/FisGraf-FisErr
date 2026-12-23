@@ -14,7 +14,7 @@ Análisis de datos de física con calidad de publicación: **gráficos con ajust
 
 **Contenido:** [Descargas](#descargas) · [FisGraf](#fisgraf-gráficos-y-ajustes) · [FisErr](#fiserr-calculadora-de-errores) · [Cómo escribir ecuaciones](#cómo-escribir-ecuaciones) · [Cómo leer los resultados](#cómo-leer-los-resultados) · [Usarlo con una IA](#usarlo-con-una-ia) · [Cómo pedirle las cosas a la IA](#cómo-pedirle-las-cosas-a-la-ia) · [Problemas frecuentes](#problemas-frecuentes) · [Cómo citar](#cómo-citar) · [Compilar](#compilar-desde-el-código)
 
-> **English:** FisGraf (physics plots with fits, error bars and LaTeX output) and FisErr (error propagation calculator) are available in English: open the **Idioma / Language** menu and choose **English**. Free to use, always citing the author ([LICENSE](LICENSE)). The manuals are in Spanish.
+> **English:** FisGraf (physics plots with fits, error bars and LaTeX output) and FisErr (error propagation calculator) are available in English: open the **Idioma / Language** menu and choose **English**. Free to use, always citing the author ([LICENSE](LICENSE)). In English, numbers use a decimal point. Manuals: [FisGraf and FisErr](graficos/Manual_FisGraf_EN.pdf), [FisErr only](errores/Manual_FisErr_EN.pdf), [complete, with the AI part](manual/Manual_completo_EN.pdf).
 
 ## Descargas
 
@@ -32,12 +32,12 @@ Todo está en la **[versión 1.0 (Releases)](https://github.com/malvarezdam/FisG
 - FisGraf necesita [MiKTeX](https://miktex.org) (o TeX Live) solo para la vista LaTeX y para exportar los gráficos. FisErr no lo necesita.
 - Si Windows muestra «Windows protegió su PC», pulsa *Más información → Ejecutar de todas formas* (los `.exe` no están firmados).
 
-**Idioma:** FisGraf y FisErr están en **español e inglés**. Se elige en el menú **Idioma / Language**, cambia al instante y se recuerda para la próxima vez.
+**Idioma:** FisGraf y FisErr están en **español e inglés**. Se elige en el menú **Idioma / Language**, cambia al instante y se recuerda para la próxima vez. En inglés, los números llevan siempre punto decimal; en español, coma o punto, a elección.
 
-**Manuales:** este README es un resumen; cada opción está explicada en los manuales.
-- [Manual_FisGraf.pdf](graficos/Manual_FisGraf.pdf): FisGraf y FisErr.
-- [Manual_FisErr.pdf](errores/Manual_FisErr.pdf): solo FisErr.
-- [Manual_completo.pdf](manual/Manual_completo.pdf): incluye la parte de IA.
+**Manuales:** este README es un resumen; cada opción está explicada en los manuales. Los PDF están también en inglés (`_EN`).
+- [Manual_FisGraf.pdf](graficos/Manual_FisGraf.pdf) ([inglés](graficos/Manual_FisGraf_EN.pdf)): FisGraf y FisErr.
+- [Manual_FisErr.pdf](errores/Manual_FisErr.pdf) ([inglés](errores/Manual_FisErr_EN.pdf)): solo FisErr.
+- [Manual_completo.pdf](manual/Manual_completo.pdf) ([inglés](manual/Manual_completo_EN.pdf)): incluye la parte de IA.
 - [MANUAL.md](manual/MANUAL.md): para leer en GitHub.
 
 ## FisGraf: gráficos y ajustes

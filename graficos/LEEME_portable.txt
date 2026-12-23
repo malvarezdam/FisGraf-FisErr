@@ -15,6 +15,7 @@ hacer doble clic en FisGraf\FisGraf.exe.
                              errores, R², residuos y salida en LaTeX. Incluye
                              la calculadora de errores (pestaña Propagación).
   FisGraf\Manual FisGraf.pdf Manual de uso.
+  FisGraf\FisGraf Manual (English).pdf   User manual in English.
   FisGraf\examples\          Proyectos de ejemplo (Archivo > Abrir ejemplo).
   FisGraf\datos_de_prueba\   8 experimentos simulados
                              (Archivo > Abrir datos de prueba).

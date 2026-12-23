@@ -106,7 +106,7 @@ Guarda el proyecto con **Ctrl+S**. Se guarda como `.fisgraf.json`, junto con la 
 | Idioma / Language | Español o English | |
 | Ayuda | Acerca de FisGraf… | |
 
-El **idioma** cambia al instante en toda la interfaz, los avisos y los textos que FisGraf escribe en el gráfico (por ejemplo, el eje de residuos); lo que escribiste tú no se traduce. La elección se recuerda y vale también para FisErr. Este manual usa los nombres en español.
+El **idioma** cambia al instante en toda la interfaz, los avisos y los textos que FisGraf escribe en el gráfico (por ejemplo, el eje de residuos); lo que escribiste tú no se traduce. La elección se recuerda y vale también para FisErr. En inglés, los números llevan siempre punto decimal, sin cambiar tus archivos. Este manual usa los nombres en español; la versión en inglés está en los PDF terminados en `_EN`.
 
 Si hay cambios sin guardar, el título de la ventana muestra **●** y el programa pregunta antes de cerrar o de abrir otro proyecto.
 
@@ -252,7 +252,7 @@ Hay una sección para el eje **x** y otra para el **y**.
 | **Dirección** | Hacia dentro, hacia fuera o a ambos lados. |
 | **Números** | Notación (automática, decimal `0,95` o científica `9,5·10⁻¹`), **decimales**, completar con ceros, **coma decimal**, separar miles y factor común ×10ⁿ. |
 
-> La coma decimal del **eje y** se usa en todo el gráfico: ecuaciones, unidades y cuadro de resultados.
+> La coma decimal del **eje y** se usa en todo el gráfico: ecuaciones, unidades y cuadro de resultados. Con la interfaz en inglés no aparece esta opción: siempre se usa el punto.
 
 ### 2.9 Pestaña Estilo
 
@@ -364,7 +364,7 @@ FisErr calcula el **error de una magnitud** a partir de mediciones: escribes la 
 |---|---|
 | Archivo | Nuevo (Ctrl+N), Abrir… (Ctrl+O), Guardar (Ctrl+S), Salir |
 | Ejemplos | Péndulo, densidad de un cilindro, resistencias en paralelo, energía cinética, ley de Snell y constante de un resorte |
-| Ver | Coma decimal (`9,80`) o punto (`9.80`) |
+| Ver | Coma decimal (`9,80`) o punto (`9.80`). En inglés no aparece: siempre punto |
 | Idioma / Language | Español o English. Se recuerda para la próxima vez y vale también para FisGraf |
 | Ayuda | Acerca de FisErr… |
 

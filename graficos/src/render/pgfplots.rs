@@ -62,7 +62,7 @@ fn preamble(project: &ProjectConfig, scene: &Scene, warnings: &mut Vec<String>) 
     };
     p.push_str(&font);
     p.push_str("\\usepackage{siunitx}\n");
-    if project.y_axis.number_format.decimal_comma {
+    if crate::pipeline::decimal_comma(project) {
         p.push_str("\\sisetup{output-decimal-marker={,}}\n");
     }
     p.push_str("\\usepackage{pgfplots}\n\\pgfplotsset{compat=1.18}\n");
@@ -174,7 +174,7 @@ fn axis_opts(axis: &AxisConfig, letter: char, limits: (Option<f64>, Option<f64>)
             }
         }
     }
-    if f.decimal_comma {
+    if crate::i18n::decimal_comma(f.decimal_comma) {
         nf.push("use comma".into());
     }
     nf.push(if f.thousands_separator { "1000 sep={\\,}".into() } else { "1000 sep={}".into() });

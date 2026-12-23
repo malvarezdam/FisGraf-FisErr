@@ -96,7 +96,7 @@ pub fn latex_options(cfg: &crate::config::FitConfig, decimal_comma: bool) -> Lat
 
 /// La coma decimal del proyecto se toma del formato del eje y.
 pub fn decimal_comma(project: &ProjectConfig) -> bool {
-    project.y_axis.number_format.decimal_comma
+    crate::i18n::decimal_comma(project.y_axis.number_format.decimal_comma)
 }
 
 fn sample_x(range: (f64, f64), n: u32, log: bool) -> Vec<f64> {

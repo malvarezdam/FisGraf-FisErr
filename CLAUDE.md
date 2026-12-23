@@ -36,7 +36,7 @@ La parte de IA (`ia/`) contiene:
 - **Compilar, probar y revisar:** `cargo build --workspace`, `cargo test --workspace` y `cargo clippy --workspace --all-targets`.
 - **Abrir las apps:** `cargo run -p fisgraf` y `cargo run -p fiserr`. **Herramienta:** `cargo build --release -p fisgraf-cli`.
 - **Ejecutables normales:** `graficos/crear_ejecutable.bat` y `errores/crear_ejecutable.bat` (ignorados en git).
-- **Manuales:** `manual/compilar.bat` genera `manual/Manual_completo.pdf` (todo), `graficos/Manual_FisGraf.pdf` (sin la parte de IA) y `errores/Manual_FisErr.pdf`.
+- **Manuales:** `manual/compilar.bat` genera `manual/Manual_completo.pdf` (todo), `graficos/Manual_FisGraf.pdf` (sin la parte de IA) y `errores/Manual_FisErr.pdf`, y los mismos en inglés con el sufijo `_EN`. `manual/manual_en.tex` es la traducción de `manual/manual.tex`: si cambias uno, cambia el otro. Su figura se rehace con `cargo run -p fisgraf --example generar_figura_manual_en`.
 - **Distribución:** cada parte arma lo suyo en `dist/` con `+crt-static` en `target/portable`.
   - `graficos/crear_portable.bat` → `Graficos_FisGraf-portable.zip`.
   - `errores/crear_portable.bat` → `Errores_FisErr-portable.zip`.
@@ -55,7 +55,7 @@ La parte de IA (`ia/`) contiene:
   Después anótalo en `graficos/PLAN.md` y haz un commit.
 - **Commits intermedios:** si la sesión puede cortarse a mitad de un cambio grande, haz commits intermedios con el prefijo `WIP:`.
 - **Idioma:** comentarios de usuario en **español**; identificadores de código en inglés.
-- **Textos de la interfaz y mensajes:** siempre en **español e inglés**, juntos en el código (`graficos/src/i18n.rs`): `t("Guardar", "Save")`, `tf!("{n} puntos" => "{n} points")` y `Tr("…", "…")` en tablas constantes. El español es el idioma por defecto. `fisgraf-cli` responde siempre en español. Las pruebas en inglés van en `tests/idioma.rs`, porque el idioma es global al proceso.
+- **Textos de la interfaz y mensajes:** siempre en **español e inglés**, juntos en el código (`graficos/src/i18n.rs`): `t("Guardar", "Save")`, `tf!("{n} puntos" => "{n} points")` y `Tr("…", "…")` en tablas constantes. El español es el idioma por defecto. `fisgraf-cli` responde siempre en español. En inglés los números llevan siempre punto: la coma se decide con `i18n::decimal_comma`, no con el campo del proyecto directamente. Las pruebas en inglés van en `tests/idioma.rs`, porque el idioma es global al proceso.
 - **Gráficos:** todo texto que aparezca en el gráfico (etiquetas, leyendas, ecuaciones) se escribe en LaTeX.
 - **Lógica numérica:** vive solo en `graficos/src`. FisErr y `fisgraf-cli` la usan; no la copies.
 

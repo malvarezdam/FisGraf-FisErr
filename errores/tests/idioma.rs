@@ -19,6 +19,10 @@ fn menu_switches_to_english() {
     assert_eq!(lang(), Lang::En);
     h.get_by_label("Final function with its error");
     h.get_by_label("Uncertainty budget");
+    h.get_by_label_contains("g = 9.80 ± 0.05 m/s");
+    assert!(h.query_by_label("Ver").is_none());
+    // El archivo no cambia: al volver al español reaparece la coma.
+    assert!(h.state().file.decimal_comma && !h.state().is_dirty());
     h.get_by_label("Help").click();
     h.run_steps(3);
     h.get_by_label("About FisErr…").click();

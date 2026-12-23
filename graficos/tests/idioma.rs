@@ -10,13 +10,18 @@ fn harness(app: FisGrafApp) -> Harness<'static, FisGrafApp> {
     Harness::builder().with_size(egui::vec2(1400.0, 2400.0)).build_ui_state(|ui, app: &mut FisGrafApp| app.draw(ui), app)
 }
 
+/// Contiene un número con coma decimal, como `0,95`.
+fn has_comma_number(s: &str) -> bool {
+    s.as_bytes().windows(3).any(|w| w[0].is_ascii_digit() && w[1] == b',' && w[2].is_ascii_digit())
+}
+
 /// Textos visibles que parecen españoles.
 fn spanish_texts(h: &Harness<'static, FisGrafApp>) -> Vec<String> {
     let words = [" de ", " la ", " el ", " los ", " con ", " para ", " una "];
     h.query_all_by(|_| true)
         .filter_map(|n| n.accesskit_node().label().or_else(|| n.accesskit_node().value()))
         .filter(|l| *l != "Idioma / Language")
-        .filter(|l| l.contains(['á', 'é', 'í', 'ó', 'ú', 'ñ', '¿', '«']) || words.iter().any(|w| l.contains(w)))
+        .filter(|l| has_comma_number(l) || l.contains(['á', 'é', 'í', 'ó', 'ú', 'ñ', '¿', '«']) || words.iter().any(|w| l.contains(w)))
         .collect()
 }
 
@@ -55,6 +60,9 @@ fn whole_interface_switches_to_english_and_back() {
     assert!(scene.curves.iter().any(|c| c.legend.as_deref().is_some_and(|l| l.starts_with("Fit"))), "{:?}", scene.curves[0].legend);
     let doc = fisgraf::render::generate(&app.project, scene);
     assert!(doc.full.contains("ylabel={Residuals}"));
+    // Números con punto en todo el gráfico, sin tocar el proyecto.
+    assert!(!doc.full.contains("use comma") && !doc.full.contains("{,}"), "{}", doc.full);
+    assert!(app.project.y_axis.number_format.decimal_comma);
 
     for tab in [Tab::Series, Tab::Fits, Tab::References, Tab::Axes, Tab::Style, Tab::Export, Tab::Propagation] {
         h.state_mut().tab = tab;

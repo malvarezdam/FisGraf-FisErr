@@ -428,3 +428,8 @@ Copia el mensaje de la fase en un chat nuevo abierto **en esta carpeta**. `CLAUD
   - Pruebas `tests/idioma.rs` en `graficos/` y `errores/`: la primera recorre las pestañas en inglés y falla si queda un texto en español.
   - `crear_portable.bat` (gráficos y errores) llama a `System32\tar.exe` con ruta completa: ejecutado desde Git Bash encontraba el `tar` de GNU, que guarda un tar con extensión `.zip`.
   - Release v1.0.0 actualizada con todos los paquetes, incluidos los tres zip de IA que faltaban. `IA_fisgraf-cli.exe` suelto no cambió (la skill comprueba su SHA-256).
+- [x] **Punto decimal en inglés y manual en inglés** (pedido del usuario, 2026-12-23)
+  - `i18n::decimal_comma(preferencia)`: en inglés devuelve siempre `false`; en español, la preferencia del proyecto. La usan los resultados, el gráfico, las fórmulas LaTeX y FisErr. No modifica los proyectos. En inglés se ocultan la casilla «Coma decimal» y el menú «Ver» de FisErr, que no tendrían efecto.
+  - `manual/manual_en.tex`, con las mismas variantes que el español: `Manual_completo_EN.pdf`, `Manual_FisGraf_EN.pdf` y `Manual_FisErr_EN.pdf`. Los dos últimos van en los zips portables. `MANUAL.md` sigue solo en español.
+  - La figura del manual en inglés sale de `examples/generar_figura_manual_en.rs`.
+  - Las pruebas `tests/idioma.rs` fallan si en inglés aparece un número con coma.

@@ -21,6 +21,7 @@ if exist "%OUT%" rmdir /s /q "%OUT%"
 mkdir "%OUT%\FisErr"
 copy /y target\portable\release\fiserr.exe "%OUT%\FisErr\FisErr.exe" >nul
 copy /y errores\Manual_FisErr.pdf          "%OUT%\FisErr\Manual FisErr.pdf" >nul
+copy /y errores\Manual_FisErr_EN.pdf       "%OUT%\FisErr\FisErr Manual (English).pdf" >nul
 copy /y errores\LEEME_portable.txt         "%OUT%\LEEME.txt" >nul
 copy /y LICENSE                            "%OUT%\LICENSE" >nul
 

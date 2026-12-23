@@ -77,6 +77,12 @@ fn settings_file() -> Option<PathBuf> {
     Some(base.join("FisGraf").join("idioma.txt"))
 }
 
+/// Si los números llevan coma decimal: en español, según la preferencia del
+/// proyecto (`setting`); en inglés, siempre punto. No modifica el proyecto.
+pub fn decimal_comma(setting: bool) -> bool {
+    setting && lang() == Lang::Es
+}
+
 /// Texto fijo en el idioma actual.
 pub fn t(es: &'static str, en: &'static str) -> &'static str {
     Tr(es, en).get()

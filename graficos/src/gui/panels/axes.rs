@@ -1,6 +1,6 @@
 //! Pestaña Ejes: título, límites, escala, marcas y formato numérico de x e y.
 
-use crate::i18n::t;
+use crate::i18n::{Lang, lang, t};
 use egui::Ui;
 
 use crate::config::{AxisConfig, TickSpacing};
@@ -26,7 +26,9 @@ impl FisGrafApp {
         egui::CollapsingHeader::new(t("Eje y (variable dependiente)", "y axis (dependent variable)"))
             .default_open(true)
             .show(ui, |ui| axis_editor(ui, "y", &mut self.project.y_axis));
-        ui.weak(t("La coma decimal del eje y se usa también en ecuaciones, unidades y el cuadro de resultados.", "The decimal comma setting of the y axis is also used in equations, units and the results box."));
+        if lang() == Lang::Es {
+            ui.weak("La coma decimal del eje y se usa también en ecuaciones, unidades y el cuadro de resultados.");
+        }
     }
 }
 
@@ -116,7 +118,10 @@ fn axis_editor(ui: &mut Ui, id: &str, a: &mut AxisConfig) {
                 ui.add(egui::DragValue::new(&mut f.decimals).range(0..=10));
                 ui.checkbox(&mut f.fixed_zerofill, t("Completar con ceros", "Pad with zeros"));
             });
-            ui.checkbox(&mut f.decimal_comma, t("Coma decimal (0,95)", "Decimal comma (0,95)"));
+            // En inglés los números llevan siempre punto.
+            if lang() == Lang::Es {
+                ui.checkbox(&mut f.decimal_comma, "Coma decimal (0,95)");
+            }
             ui.checkbox(&mut f.thousands_separator, t("Separar miles (1 000)", "Separate thousands (1 000)"));
             ui.checkbox(&mut f.common_factor, t("Factor común ×10ⁿ en el extremo del eje", "Common factor ×10ⁿ at the end of the axis"));
         });
