@@ -29,7 +29,7 @@ robocopy graficos\datos_de_prueba    "%OUT%\FisGraf\datos_de_prueba"    /e /njh 
 
 if not exist dist mkdir dist
 del /q dist\Graficos_FisGraf-portable.zip 2>nul
-tar -a -c -f dist\Graficos_FisGraf-portable.zip -C "%OUT%" FisGraf LEEME.txt LICENSE
+"%SystemRoot%\System32\tar.exe" -a -c -f dist\Graficos_FisGraf-portable.zip -C "%OUT%" FisGraf LEEME.txt LICENSE
 if errorlevel 1 goto fallo
 echo   dist\Graficos_FisGraf-portable.zip
 if /i not "%~1"=="sinpausa" pause

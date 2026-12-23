@@ -1,5 +1,6 @@
 //! Pestaña Series: lista de mediciones y su configuración.
 
+use crate::i18n::t;
 use egui::{RichText, Sense, Ui};
 
 use crate::config::SeriesConfig;
@@ -30,7 +31,7 @@ impl FisGrafApp {
         let n = self.project.series.len();
         let mut copy = self.project.series[pos].clone();
         copy.id = new_id;
-        copy.label = format!("{} (copia)", copy.label);
+        copy.label = tf!("{} (copia)" => "{} (copy)", copy.label);
         copy.color = crate::config::Rgb::palette(n);
         self.project.series.insert(pos + 1, copy);
         self.selected_series = Some(new_id);
@@ -49,9 +50,9 @@ impl FisGrafApp {
         let out = self.worker.latest.as_ref()?;
         Some(match out.computed.series.get(&id)? {
             Ok(d) => {
-                let mut s = format!("{} puntos", d.len());
+                let mut s = tf!("{} puntos" => "{} points", d.len());
                 if !d.skipped.is_empty() {
-                    s += &format!(" ({} filas vacías descartadas)", d.skipped.len());
+                    s += &tf!(" ({} filas vacías descartadas)" => " ({} empty rows discarded)", d.skipped.len());
                 }
                 Ok(s)
             }
@@ -60,24 +61,24 @@ impl FisGrafApp {
     }
 
     pub(crate) fn series_panel(&mut self, ui: &mut Ui) {
-        ui.heading("Series de mediciones");
-        ui.weak("Cada serie es un conjunto de puntos con su propia leyenda y estilo.");
+        ui.heading(t("Series de mediciones", "Measurement series"));
+        ui.weak(t("Cada serie es un conjunto de puntos con su propia leyenda y estilo.", "Each series is a set of points with its own legend and style."));
         let sel = self.selected_series.filter(|id| self.project.series_by_id(*id).is_some());
         ui.horizontal(|ui| {
-            if ui.button("+ Nueva serie").clicked() {
+            if ui.button(t("+ Nueva serie", "+ New series")).clicked() {
                 self.add_series();
             }
             if let Some(id) = sel {
-                if ui.button("Duplicar").clicked() {
+                if ui.button(t("Duplicar", "Duplicate")).clicked() {
                     self.duplicate_series(id);
                 }
-                if ui.button("Eliminar").clicked() {
+                if ui.button(t("Eliminar", "Delete")).clicked() {
                     self.remove_series(id);
                 }
-                if ui.button("↑").on_hover_text("Subir").clicked() {
+                if ui.button("↑").on_hover_text(t("Subir", "Move up")).clicked() {
                     self.move_series(id, true);
                 }
-                if ui.button("↓").on_hover_text("Bajar").clicked() {
+                if ui.button("↓").on_hover_text(t("Bajar", "Move down")).clicked() {
                     self.move_series(id, false);
                 }
             }
@@ -85,7 +86,7 @@ impl FisGrafApp {
         ui.add_space(4.0);
 
         if self.project.series.is_empty() {
-            ui.label("No hay series. Créala aquí o selecciona columnas en la pestaña Datos.");
+            ui.label(t("No hay series. Créala aquí o selecciona columnas en la pestaña Datos.", "There are no series. Create one here or select columns in the Data tab."));
             return;
         }
         let statuses: Vec<_> = self.project.series.iter().map(|s| self.series_status(s.id)).collect();
@@ -130,58 +131,58 @@ impl FisGrafApp {
 fn series_editor(ui: &mut Ui, s: &mut SeriesConfig) {
     let id = s.id;
     egui::Grid::new(("serie", id)).num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
-        ui.label("Leyenda (LaTeX)");
+        ui.label(t("Leyenda (LaTeX)", "Legend (LaTeX)"));
         ui.vertical(|ui| {
             ui.add(egui::TextEdit::singleline(&mut s.label).desired_width(230.0));
-            ui.weak(format!("Vista: {}", latex_to_plain(&s.label)));
+            ui.weak(tf!("Vista: {}" => "Preview: {}", latex_to_plain(&s.label)));
         });
         ui.end_row();
 
         ui.label("");
         ui.horizontal(|ui| {
             ui.checkbox(&mut s.visible, "Visible");
-            ui.checkbox(&mut s.show_in_legend, "En la leyenda");
+            ui.checkbox(&mut s.show_in_legend, t("En la leyenda", "In the legend"));
         });
         ui.end_row();
 
-        ui.label("Rango x");
-        range_edit(ui, &mut s.x_range, "Hoja1!A2:A20");
+        ui.label(t("Rango x", "x range"));
+        range_edit(ui, &mut s.x_range, t("Hoja1!A2:A20", "Sheet1!A2:A20"));
         ui.end_row();
-        ui.label("Rango y");
-        range_edit(ui, &mut s.y_range, "Hoja1!B2:B20");
+        ui.label(t("Rango y", "y range"));
+        range_edit(ui, &mut s.y_range, t("Hoja1!B2:B20", "Sheet1!B2:B20"));
         ui.end_row();
-        ui.label("Error de x");
+        ui.label(t("Error de x", "x error"));
         error_spec_edit(ui, (id, "ex"), &mut s.x_error);
         ui.end_row();
-        ui.label("Error de y");
+        ui.label(t("Error de y", "y error"));
         error_spec_edit(ui, (id, "ey"), &mut s.y_error);
         ui.end_row();
 
         ui.label("Color");
         rgb_edit(ui, &mut s.color);
         ui.end_row();
-        ui.label("Marcador");
+        ui.label(t("Marcador", "Marker"));
         ui.horizontal(|ui| {
-            combo(ui, (id, "marcador"), "Marcador", &mut s.marker, &MARKERS);
+            combo(ui, (id, "marcador"), t("Marcador", "Marker"), &mut s.marker, &MARKERS);
             ui.add(egui::DragValue::new(&mut s.marker_size_pt).speed(0.05).range(0.5..=8.0).suffix(" pt"));
         });
         ui.end_row();
-        ui.label("Dibujo");
+        ui.label(t("Dibujo", "Drawing"));
         ui.horizontal(|ui| {
-            ui.radio_value(&mut s.error_bars, false, "Solo puntos");
-            ui.radio_value(&mut s.error_bars, true, "Puntos con barras de error");
+            ui.radio_value(&mut s.error_bars, false, t("Solo puntos", "Points only"));
+            ui.radio_value(&mut s.error_bars, true, t("Puntos con barras de error", "Points with error bars"));
         })
         .response
-        .on_hover_text("Solo cambia el dibujo: los ajustes siguen usando los errores");
+        .on_hover_text(t("Solo cambia el dibujo: los ajustes siguen usando los errores", "Only the drawing changes: fits still use the errors"));
         ui.end_row();
-        ui.label("Topes de error");
+        ui.label(t("Topes de error", "Error bar caps"));
         ui.add_enabled(s.error_bars, egui::DragValue::new(&mut s.error_cap_pt).speed(0.05).range(0.0..=6.0).suffix(" pt"))
-            .on_hover_text("0 = barras sin tope");
+            .on_hover_text(t("0 = barras sin tope", "0 = bars without caps"));
         ui.end_row();
 
-        ui.label("Unir puntos");
+        ui.label(t("Unir puntos", "Join points"));
         let mut connect = s.connect_points.is_some();
-        if ui.checkbox(&mut connect, "Con una línea").changed() {
+        if ui.checkbox(&mut connect, t("Con una línea", "With a line")).changed() {
             s.connect_points = connect.then(|| crate::config::LineStyle { color: None, ..Default::default() });
         }
         ui.end_row();

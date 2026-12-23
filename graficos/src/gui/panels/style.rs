@@ -1,6 +1,7 @@
 //! Pestaña Estilo: tamaño, fuente, cuadrícula, leyenda, cuadro de resultados
 //! y motor LaTeX.
 
+use crate::i18n::{Tr, t};
 use egui::Ui;
 
 use crate::config::{AspectRatio, FontChoice, LegendPosition};
@@ -10,18 +11,18 @@ use crate::gui::widgets::{WARN_COLOR, accessible, combo, number, rgb_edit};
 
 /// Lista desplegable por "tipo" para enumeraciones con datos; devuelve el
 /// índice elegido si cambió.
-fn kind_combo(ui: &mut Ui, id: &str, name: &str, current: usize, names: &[&str]) -> Option<usize> {
+fn kind_combo(ui: &mut Ui, id: &str, name: &str, current: usize, names: &[Tr]) -> Option<usize> {
     let mut k = current;
-    let r = egui::ComboBox::from_id_salt(id).selected_text(names[current]).show_ui(ui, |ui| {
+    let r = egui::ComboBox::from_id_salt(id).selected_text(names[current].get()).show_ui(ui, |ui| {
         for (i, n) in names.iter().enumerate() {
-            ui.selectable_value(&mut k, i, *n);
+            ui.selectable_value(&mut k, i, n.get());
         }
     });
     accessible(&r.response, egui::Role::ComboBox, name);
     (k != current).then_some(k)
 }
 
-const ASPECTS: [&str; 7] = ["4:3", "3:2", "16:9", "9:16 (vertical)", "1:1", "Áurea (1,618:1)", "Personalizada"];
+const ASPECTS: [Tr; 7] = [Tr("4:3", "4:3"), Tr("3:2", "3:2"), Tr("16:9", "16:9"), Tr("9:16 (vertical)", "9:16 (portrait)"), Tr("1:1", "1:1"), Tr("Áurea (1,618:1)", "Golden (1.618:1)"), Tr("Personalizada", "Custom")];
 
 fn aspect_index(a: AspectRatio) -> usize {
     match a {
@@ -35,14 +36,14 @@ fn aspect_index(a: AspectRatio) -> usize {
     }
 }
 
-const FONTS: [&str; 7] = [
-    "Latin Modern (Computer Modern)",
-    "Times",
-    "Palatino",
-    "Libertine",
-    "Charter",
-    "Fira Sans",
-    "Fuente del sistema…",
+const FONTS: [Tr; 7] = [
+    Tr("Latin Modern (Computer Modern)", "Latin Modern (Computer Modern)"),
+    Tr("Times", "Times"),
+    Tr("Palatino", "Palatino"),
+    Tr("Libertine", "Libertine"),
+    Tr("Charter", "Charter"),
+    Tr("Fira Sans", "Fira Sans"),
+    Tr("Fuente del sistema…", "System font…"),
 ];
 
 fn font_index(f: &FontChoice) -> usize {
@@ -57,14 +58,14 @@ fn font_index(f: &FontChoice) -> usize {
     }
 }
 
-const POSITIONS: [&str; 7] = [
-    "Arriba a la derecha",
-    "Arriba a la izquierda",
-    "Abajo a la derecha",
-    "Abajo a la izquierda",
-    "Fuera, a la derecha",
-    "Debajo del gráfico",
-    "Personalizada",
+const POSITIONS: [Tr; 7] = [
+    Tr("Arriba a la derecha", "Top right"),
+    Tr("Arriba a la izquierda", "Top left"),
+    Tr("Abajo a la derecha", "Bottom right"),
+    Tr("Abajo a la izquierda", "Bottom left"),
+    Tr("Fuera, a la derecha", "Outside, on the right"),
+    Tr("Debajo del gráfico", "Below the plot"),
+    Tr("Personalizada", "Custom"),
 ];
 
 fn position_index(p: LegendPosition) -> usize {
@@ -80,7 +81,7 @@ fn position_index(p: LegendPosition) -> usize {
 }
 
 fn position_edit(ui: &mut Ui, id: &str, p: &mut LegendPosition) {
-    if let Some(k) = kind_combo(ui, id, "Posición", position_index(*p), &POSITIONS) {
+    if let Some(k) = kind_combo(ui, id, t("Posición", "Position"), position_index(*p), &POSITIONS) {
         *p = match k {
             0 => LegendPosition::NorthEast,
             1 => LegendPosition::NorthWest,
@@ -92,26 +93,26 @@ fn position_edit(ui: &mut Ui, id: &str, p: &mut LegendPosition) {
         };
     }
     if let LegendPosition::Custom { x, y } = p {
-        ui.add(egui::Slider::new(x, 0.0..=1.0).text("x (0 = izquierda)"));
-        ui.add(egui::Slider::new(y, 0.0..=1.0).text("y (0 = abajo)"));
+        ui.add(egui::Slider::new(x, 0.0..=1.0).text(t("x (0 = izquierda)", "x (0 = left)")));
+        ui.add(egui::Slider::new(y, 0.0..=1.0).text(t("y (0 = abajo)", "y (0 = bottom)")));
     }
 }
 
 impl FisGrafApp {
     pub(crate) fn style_panel(&mut self, ui: &mut Ui) {
         let f = &mut self.project.figure;
-        ui.heading("Estilo del gráfico");
+        ui.heading(t("Estilo del gráfico", "Plot style"));
         egui::Grid::new("estilo").num_columns(2).spacing([10.0, 8.0]).show(ui, |ui| {
-            ui.label("Título (LaTeX)");
-            ui.add(egui::TextEdit::singleline(&mut f.title).hint_text("vacío = sin título").desired_width(250.0));
+            ui.label(t("Título (LaTeX)", "Title (LaTeX)"));
+            ui.add(egui::TextEdit::singleline(&mut f.title).hint_text(t("vacío = sin título", "empty = no title")).desired_width(250.0));
             ui.end_row();
 
-            ui.label("Ancho");
+            ui.label(t("Ancho", "Width"));
             ui.add(egui::DragValue::new(&mut f.width_cm).range(2.0..=40.0).speed(0.1).suffix(" cm"));
             ui.end_row();
-            ui.label("Proporción");
+            ui.label(t("Proporción", "Aspect ratio"));
             ui.vertical(|ui| {
-                if let Some(k) = kind_combo(ui, "proporcion", "Proporción", aspect_index(f.aspect), &ASPECTS) {
+                if let Some(k) = kind_combo(ui, "proporcion", t("Proporción", "Aspect ratio"), aspect_index(f.aspect), &ASPECTS) {
                     f.aspect = match k {
                         0 => AspectRatio::R4x3,
                         1 => AspectRatio::R3x2,
@@ -132,13 +133,13 @@ impl FisGrafApp {
                     });
                 }
                 let h = f.width_cm * f.aspect.height_over_width();
-                ui.weak(format!("Área del gráfico: {:.1} × {h:.1} cm", f.width_cm));
+                ui.weak(tf!("Área del gráfico: {:.1} × {h:.1} cm" => "Plot area: {:.1} × {h:.1} cm", f.width_cm));
             });
             ui.end_row();
 
-            ui.label("Fuente");
+            ui.label(t("Fuente", "Font"));
             ui.vertical(|ui| {
-                if let Some(k) = kind_combo(ui, "fuente", "Fuente", font_index(&f.font), &FONTS) {
+                if let Some(k) = kind_combo(ui, "fuente", t("Fuente", "Font"), font_index(&f.font), &FONTS) {
                     f.font = match k {
                         0 => FontChoice::LatinModern,
                         1 => FontChoice::Times,
@@ -150,68 +151,68 @@ impl FisGrafApp {
                     };
                 }
                 if let FontChoice::System(name) = &mut f.font {
-                    ui.add(egui::TextEdit::singleline(name).hint_text("Nombre de la fuente instalada").desired_width(200.0));
+                    ui.add(egui::TextEdit::singleline(name).hint_text(t("Nombre de la fuente instalada", "Name of the installed font")).desired_width(200.0));
                     if f.engine != crate::config::LatexEngine::LuaLatex {
-                        ui.colored_label(WARN_COLOR, "Las fuentes del sistema requieren LuaLaTeX.");
+                        ui.colored_label(WARN_COLOR, t("Las fuentes del sistema requieren LuaLaTeX.", "System fonts require LuaLaTeX."));
                     }
                 }
                 ui.horizontal(|ui| {
-                    ui.label("Tamaño");
+                    ui.label(t("Tamaño", "Size"));
                     ui.add(egui::DragValue::new(&mut f.font_size_pt).range(5.0..=24.0).speed(0.1).suffix(" pt"));
                 });
             });
             ui.end_row();
 
-            ui.label("Motor LaTeX");
-            combo(ui, "motor", "Motor LaTeX", &mut f.engine, &ENGINES);
+            ui.label(t("Motor LaTeX", "LaTeX engine"));
+            combo(ui, "motor", t("Motor LaTeX", "LaTeX engine"), &mut f.engine, &ENGINES);
             ui.end_row();
 
-            ui.label("Cuadrícula");
+            ui.label(t("Cuadrícula", "Grid"));
             ui.vertical(|ui| {
                 ui.horizontal(|ui| {
-                    ui.checkbox(&mut f.grid.major, "Principal");
-                    ui.checkbox(&mut f.grid.minor, "Secundaria");
+                    ui.checkbox(&mut f.grid.major, t("Principal", "Major"));
+                    ui.checkbox(&mut f.grid.minor, t("Secundaria", "Minor"));
                 });
                 ui.horizontal(|ui| {
                     rgb_edit(ui, &mut f.grid.color);
-                    ui.add(egui::Slider::new(&mut f.grid.opacity, 0.05..=1.0).text("opacidad"));
+                    ui.add(egui::Slider::new(&mut f.grid.opacity, 0.05..=1.0).text(t("opacidad", "opacity")));
                 });
             });
             ui.end_row();
 
-            ui.label("Leyenda");
+            ui.label(t("Leyenda", "Legend"));
             ui.vertical(|ui| {
-                ui.checkbox(&mut f.legend.show, "Mostrar leyenda");
+                ui.checkbox(&mut f.legend.show, t("Mostrar leyenda", "Show legend"));
                 if f.legend.show {
                     position_edit(ui, "leyenda", &mut f.legend.position);
                     ui.horizontal(|ui| {
-                        ui.label("Columnas");
+                        ui.label(t("Columnas", "Columns"));
                         ui.add(egui::DragValue::new(&mut f.legend.columns).range(1..=6));
-                        ui.checkbox(&mut f.legend.frame, "Marco");
+                        ui.checkbox(&mut f.legend.frame, t("Marco", "Frame"));
                     });
-                    ui.add(egui::Slider::new(&mut f.legend.fill_opacity, 0.0..=1.0).text("opacidad del fondo"));
+                    ui.add(egui::Slider::new(&mut f.legend.fill_opacity, 0.0..=1.0).text(t("opacidad del fondo", "background opacity")));
                 }
             });
             ui.end_row();
 
-            ui.label("Cuadro de resultados");
+            ui.label(t("Cuadro de resultados", "Results box"));
             ui.vertical(|ui| {
-                ui.checkbox(&mut f.results_box.show, "Mostrar")
-                    .on_hover_text("Parámetros ajustados con su error; se eligen en cada ajuste");
+                ui.checkbox(&mut f.results_box.show, t("Mostrar", "Show"))
+                    .on_hover_text(t("Parámetros ajustados con su error; se eligen en cada ajuste", "Fitted parameters with their error; chosen in each fit"));
                 if f.results_box.show {
                     position_edit(ui, "resultados", &mut f.results_box.position);
                 }
             });
             ui.end_row();
 
-            ui.label("Residuos");
-            ui.checkbox(&mut f.residuals_panel, "Panel de residuos debajo del gráfico");
+            ui.label(t("Residuos", "Residuals"));
+            ui.checkbox(&mut f.residuals_panel, t("Panel de residuos debajo del gráfico", "Residuals panel below the plot"));
             ui.end_row();
         });
 
         ui.add_space(6.0);
-        egui::CollapsingHeader::new("Preámbulo LaTeX adicional").show(ui, |ui| {
-            ui.weak("Paquetes o macros extra, p. ej. \\usepackage{physics}");
+        egui::CollapsingHeader::new(t("Preámbulo LaTeX adicional", "Additional LaTeX preamble")).show(ui, |ui| {
+            ui.weak(t("Paquetes o macros extra, p. ej. \\usepackage{physics}", "Extra packages or macros, e.g. \\usepackage{physics}"));
             ui.add(egui::TextEdit::multiline(&mut f.extra_preamble).code_editor().desired_rows(4).desired_width(f32::INFINITY));
         });
     }

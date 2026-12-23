@@ -14,6 +14,8 @@ Análisis de datos de física con calidad de publicación: **gráficos con ajust
 
 **Contenido:** [Descargas](#descargas) · [FisGraf](#fisgraf-gráficos-y-ajustes) · [FisErr](#fiserr-calculadora-de-errores) · [Cómo escribir ecuaciones](#cómo-escribir-ecuaciones) · [Cómo leer los resultados](#cómo-leer-los-resultados) · [Usarlo con una IA](#usarlo-con-una-ia) · [Cómo pedirle las cosas a la IA](#cómo-pedirle-las-cosas-a-la-ia) · [Problemas frecuentes](#problemas-frecuentes) · [Cómo citar](#cómo-citar) · [Compilar](#compilar-desde-el-código)
 
+> **English:** FisGraf (physics plots with fits, error bars and LaTeX output) and FisErr (error propagation calculator) are available in English: open the **Idioma / Language** menu and choose **English**. Free to use, always citing the author ([LICENSE](LICENSE)). The manuals are in Spanish.
+
 ## Descargas
 
 Todo está en la **[versión 1.0 (Releases)](https://github.com/malvarezdam/FisGraf-FisErr/releases/latest)**. Son programas para Windows 10 u 11 que no necesitan instalación: descomprimes y haces doble clic.
@@ -29,6 +31,8 @@ Todo está en la **[versión 1.0 (Releases)](https://github.com/malvarezdam/FisG
 
 - FisGraf necesita [MiKTeX](https://miktex.org) (o TeX Live) solo para la vista LaTeX y para exportar los gráficos. FisErr no lo necesita.
 - Si Windows muestra «Windows protegió su PC», pulsa *Más información → Ejecutar de todas formas* (los `.exe` no están firmados).
+
+**Idioma:** FisGraf y FisErr están en **español e inglés**. Se elige en el menú **Idioma / Language**, cambia al instante y se recuerda para la próxima vez.
 
 **Manuales:** este README es un resumen; cada opción está explicada en los manuales.
 - [Manual_FisGraf.pdf](graficos/Manual_FisGraf.pdf): FisGraf y FisErr.

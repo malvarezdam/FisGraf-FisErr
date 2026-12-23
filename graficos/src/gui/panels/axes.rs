@@ -1,5 +1,6 @@
 //! Pestaña Ejes: título, límites, escala, marcas y formato numérico de x e y.
 
+use crate::i18n::t;
 use egui::Ui;
 
 use crate::config::{AxisConfig, TickSpacing};
@@ -18,38 +19,38 @@ pub fn parse_tick_list(text: &str) -> Option<Vec<f64>> {
 
 impl FisGrafApp {
     pub(crate) fn axes_panel(&mut self, ui: &mut Ui) {
-        ui.heading("Ejes");
-        egui::CollapsingHeader::new("Eje x (variable independiente)")
+        ui.heading(t("Ejes", "Axes"));
+        egui::CollapsingHeader::new(t("Eje x (variable independiente)", "x axis (independent variable)"))
             .default_open(true)
             .show(ui, |ui| axis_editor(ui, "x", &mut self.project.x_axis));
-        egui::CollapsingHeader::new("Eje y (variable dependiente)")
+        egui::CollapsingHeader::new(t("Eje y (variable dependiente)", "y axis (dependent variable)"))
             .default_open(true)
             .show(ui, |ui| axis_editor(ui, "y", &mut self.project.y_axis));
-        ui.weak("La coma decimal del eje y se usa también en ecuaciones, unidades y el cuadro de resultados.");
+        ui.weak(t("La coma decimal del eje y se usa también en ecuaciones, unidades y el cuadro de resultados.", "The decimal comma setting of the y axis is also used in equations, units and the results box."));
     }
 }
 
 fn axis_editor(ui: &mut Ui, id: &str, a: &mut AxisConfig) {
     egui::Grid::new(("eje", id)).num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
-        ui.label("Título (LaTeX)");
+        ui.label(t("Título (LaTeX)", "Title (LaTeX)"));
         ui.vertical(|ui| {
-            ui.add(egui::TextEdit::singleline(&mut a.label).hint_text("Periodo $T$ [\\unit{s}]").desired_width(250.0));
-            ui.weak(format!("Vista: {}", latex_to_plain(&a.label)));
+            ui.add(egui::TextEdit::singleline(&mut a.label).hint_text(t("Periodo $T$ [\\unit{s}]", "Period $T$ [\\unit{s}]")).desired_width(250.0));
+            ui.weak(tf!("Vista: {}" => "Preview: {}", latex_to_plain(&a.label)));
         });
         ui.end_row();
 
-        ui.label("Límites");
+        ui.label(t("Límites", "Limits"));
         ui.vertical(|ui| {
-            ui.horizontal(|ui| optional_number(ui, "mínimo manual", &mut a.min, 0.0));
-            ui.horizontal(|ui| optional_number(ui, "máximo manual", &mut a.max, 1.0));
+            ui.horizontal(|ui| optional_number(ui, t("mínimo manual", "manual minimum"), &mut a.min, 0.0));
+            ui.horizontal(|ui| optional_number(ui, t("máximo manual", "manual maximum"), &mut a.max, 1.0));
         });
         ui.end_row();
 
-        ui.label("Escala");
-        combo(ui, (id, "escala"), "Escala", &mut a.scale, &SCALES);
+        ui.label(t("Escala", "Scale"));
+        combo(ui, (id, "escala"), t("Escala", "Scale"), &mut a.scale, &SCALES);
         ui.end_row();
 
-        ui.label("Marcas");
+        ui.label(t("Marcas", "Ticks"));
         ui.vertical(|ui| {
             let kind = match a.ticks.spacing {
                 TickSpacing::Auto => 0,
@@ -58,9 +59,9 @@ fn axis_editor(ui: &mut Ui, id: &str, a: &mut AxisConfig) {
             };
             let mut k = kind;
             ui.horizontal(|ui| {
-                ui.radio_value(&mut k, 0, "Automáticas");
-                ui.radio_value(&mut k, 1, "Cada…");
-                ui.radio_value(&mut k, 2, "En posiciones");
+                ui.radio_value(&mut k, 0, t("Automáticas", "Automatic"));
+                ui.radio_value(&mut k, 1, t("Cada…", "Every…"));
+                ui.radio_value(&mut k, 2, t("En posiciones", "At positions"));
             });
             if k != kind {
                 a.ticks.spacing = match k {
@@ -73,7 +74,7 @@ fn axis_editor(ui: &mut Ui, id: &str, a: &mut AxisConfig) {
                 TickSpacing::Auto => {}
                 TickSpacing::Distance(d) => {
                     ui.horizontal(|ui| {
-                        ui.label("Distancia");
+                        ui.label(t("Distancia", "Distance"));
                         number(ui, d);
                         *d = d.abs().max(1e-12);
                     });
@@ -84,11 +85,11 @@ fn axis_editor(ui: &mut Ui, id: &str, a: &mut AxisConfig) {
                     let mut text = ui.data_mut(|m| m.get_temp::<String>(key)).unwrap_or_else(|| {
                         v.iter().map(|x| x.to_string()).collect::<Vec<_>>().join("; ")
                     });
-                    let r = ui.add(egui::TextEdit::singleline(&mut text).hint_text("1; 2,5; 4").desired_width(200.0));
+                    let r = ui.add(egui::TextEdit::singleline(&mut text).hint_text(t("1; 2,5; 4", "1; 2.5; 4")).desired_width(200.0));
                     match parse_tick_list(&text) {
                         Some(list) => *v = list,
                         None => {
-                            ui.colored_label(ERROR_COLOR, "Escribe números separados por «;»");
+                            ui.colored_label(ERROR_COLOR, t("Escribe números separados por «;»", "Enter numbers separated by “;”"));
                         }
                     }
                     if r.lost_focus() {
@@ -99,25 +100,25 @@ fn axis_editor(ui: &mut Ui, id: &str, a: &mut AxisConfig) {
                 }
             }
             ui.horizontal(|ui| {
-                ui.label("Menores entre principales");
+                ui.label(t("Menores entre principales", "Minor ticks between major ones"));
                 ui.add(egui::DragValue::new(&mut a.ticks.minor_per_major).range(0..=9));
             });
-            combo(ui, (id, "dir"), "Dirección de las marcas", &mut a.ticks.direction, &TICK_DIRECTIONS);
+            combo(ui, (id, "dir"), t("Dirección de las marcas", "Tick direction"), &mut a.ticks.direction, &TICK_DIRECTIONS);
         });
         ui.end_row();
 
         let f = &mut a.number_format;
-        ui.label("Números");
+        ui.label(t("Números", "Numbers"));
         ui.vertical(|ui| {
-            combo(ui, (id, "notacion"), "Notación", &mut f.notation, &NOTATIONS);
+            combo(ui, (id, "notacion"), t("Notación", "Notation"), &mut f.notation, &NOTATIONS);
             ui.horizontal(|ui| {
-                ui.label("Decimales");
+                ui.label(t("Decimales", "Decimals"));
                 ui.add(egui::DragValue::new(&mut f.decimals).range(0..=10));
-                ui.checkbox(&mut f.fixed_zerofill, "Completar con ceros");
+                ui.checkbox(&mut f.fixed_zerofill, t("Completar con ceros", "Pad with zeros"));
             });
-            ui.checkbox(&mut f.decimal_comma, "Coma decimal (0,95)");
-            ui.checkbox(&mut f.thousands_separator, "Separar miles (1 000)");
-            ui.checkbox(&mut f.common_factor, "Factor común ×10ⁿ en el extremo del eje");
+            ui.checkbox(&mut f.decimal_comma, t("Coma decimal (0,95)", "Decimal comma (0,95)"));
+            ui.checkbox(&mut f.thousands_separator, t("Separar miles (1 000)", "Separate thousands (1 000)"));
+            ui.checkbox(&mut f.common_factor, t("Factor común ×10ⁿ en el extremo del eje", "Common factor ×10ⁿ at the end of the axis"));
         });
         ui.end_row();
     });

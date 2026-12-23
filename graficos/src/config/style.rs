@@ -45,7 +45,7 @@ impl fmt::Display for Rgb {
 }
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
-#[error("color inválido `{0}`: se espera el formato #RRGGBB")]
+#[error("{}", tf!("color inválido `{}`: se espera el formato #RRGGBB" => "invalid color `{}`: expected the format #RRGGBB", .0))]
 pub struct ParseRgbError(String);
 
 impl FromStr for Rgb {

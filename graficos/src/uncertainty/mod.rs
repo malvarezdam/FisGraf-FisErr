@@ -11,6 +11,7 @@ mod resampling;
 pub mod rounding;
 pub mod stats;
 
+use crate::i18n::t;
 use nalgebra::{DMatrix, DVector};
 
 pub use crate::config::{BootstrapKind, CovarianceMode, UncertaintyConfig, UncertaintyMethod};
@@ -65,19 +66,19 @@ pub struct UncertaintyResult {
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum UncertaintyError {
-    #[error("no quedan grados de libertad (tantos puntos como parámetros): no se puede estimar la incertidumbre")]
+    #[error("{}", t("no quedan grados de libertad (tantos puntos como parámetros): no se puede estimar la incertidumbre", "no degrees of freedom are left (as many points as parameters): the uncertainty cannot be estimated"))]
     NoDegreesOfFreedom,
 
-    #[error("Monte Carlo necesita errores de medición en x o en y")]
+    #[error("{}", t("Monte Carlo necesita errores de medición en x o en y", "Monte Carlo needs measurement errors in x or y"))]
     NeedsErrors,
 
-    #[error("el jackknife necesita al menos {needed} puntos")]
+    #[error("{}", tf!("el jackknife necesita al menos {needed} puntos" => "the jackknife needs at least {needed} points"))]
     TooFewPoints { needed: usize },
 
-    #[error("solo {ok} de {total} re-muestreos convergieron: el ajuste es inestable con estos datos")]
+    #[error("{}", tf!("solo {ok} de {total} re-muestreos convergieron: el ajuste es inestable con estos datos" => "only {ok} of {total} resamples converged: the fit is unstable with these data"))]
     TooManyFailures { ok: usize, total: usize },
 
-    #[error("el nivel de confianza debe estar entre 0 y 1 (sin incluirlos)")]
+    #[error("{}", t("el nivel de confianza debe estar entre 0 y 1 (sin incluirlos)", "the confidence level must be between 0 and 1 (exclusive)"))]
     BadLevel,
 }
 
@@ -101,13 +102,13 @@ pub fn estimate(
     // Covarianza lineal: base de todos los métodos (correlación del perfil, pasos iniciales).
     let (c0, rank) = covariance::unscaled_covariance(&result.jacobian);
     if rank < m {
-        warnings.push(format!(
-            "el jacobiano tiene rango {rank} < {m}: algún parámetro no está determinado por los datos"
+        warnings.push(tf!(
+            "el jacobiano tiene rango {rank} < {m}: algún parámetro no está determinado por los datos" => "the Jacobian has rank {rank} < {m}: some parameter is not determined by the data"
         ));
     }
     let absolute = cfg.covariance_mode == CovarianceMode::Absolute && result.weighted;
     if cfg.covariance_mode == CovarianceMode::Absolute && !result.weighted {
-        warnings.push("sin errores de medición no hay σ absolutas: se escala la covarianza por χ²_red".into());
+        warnings.push(t("sin errores de medición no hay σ absolutas: se escala la covarianza por χ²_red", "without measurement errors there are no absolute σ: the covariance is scaled by χ²_red").into());
     }
     if !absolute && result.dof == 0 {
         return Err(UncertaintyError::NoDegreesOfFreedom);
@@ -185,8 +186,8 @@ pub fn estimate(
                 let (m1, p1) = profiler.crossings(i, delta_sigma, step);
                 let (mc, pc) = profiler.crossings(i, delta_ci, step * k_factor);
                 if [m1, p1, mc, pc].iter().any(Option::is_none) {
-                    warnings.push(format!(
-                        "el perfil de «{}» no cruza el umbral por algún lado: el intervalo queda abierto",
+                    warnings.push(tf!(
+                        "el perfil de «{}» no cruza el umbral por algún lado: el intervalo queda abierto" => "the profile of “{}” does not cross the threshold on some side: the interval is left open",
                         model.params()[i]
                     ));
                 }
@@ -236,7 +237,7 @@ fn check_failures(ok: usize, total: usize, warnings: &mut Vec<String>) -> Result
         return Err(UncertaintyError::TooManyFailures { ok, total });
     }
     if ok < total {
-        warnings.push(format!("{} de {total} re-muestreos no convergieron y se descartaron", total - ok));
+        warnings.push(tf!("{} de {total} re-muestreos no convergieron y se descartaron" => "{} of {total} resamples did not converge and were discarded", total - ok));
     }
     Ok(())
 }

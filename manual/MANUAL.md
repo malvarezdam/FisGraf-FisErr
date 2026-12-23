@@ -103,6 +103,10 @@ Guarda el proyecto con **Ctrl+S**. Se guarda como `.fisgraf.json`, junto con la 
 | | Guardar / Guardar como… | Ctrl+S / Ctrl+Mayús+S |
 | | Salir | |
 | Editar | Deshacer / Rehacer | Ctrl+Z / Ctrl+Y |
+| Idioma / Language | Español o English | |
+| Ayuda | Acerca de FisGraf… | |
+
+El **idioma** cambia al instante en toda la interfaz, los avisos y los textos que FisGraf escribe en el gráfico (por ejemplo, el eje de residuos); lo que escribiste tú no se traduce. La elección se recuerda y vale también para FisErr. Este manual usa los nombres en español.
 
 Si hay cambios sin guardar, el título de la ventana muestra **●** y el programa pregunta antes de cerrar o de abrir otro proyecto.
 
@@ -361,6 +365,8 @@ FisErr calcula el **error de una magnitud** a partir de mediciones: escribes la 
 | Archivo | Nuevo (Ctrl+N), Abrir… (Ctrl+O), Guardar (Ctrl+S), Salir |
 | Ejemplos | Péndulo, densidad de un cilindro, resistencias en paralelo, energía cinética, ley de Snell y constante de un resorte |
 | Ver | Coma decimal (`9,80`) o punto (`9.80`) |
+| Idioma / Language | Español o English. Se recuerda para la próxima vez y vale también para FisGraf |
+| Ayuda | Acerca de FisErr… |
 
 Los cálculos se guardan como `.fiserr.json`, que puede contener varios. Si hay cambios sin guardar, el título muestra **●**.
 

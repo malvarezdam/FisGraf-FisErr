@@ -420,3 +420,11 @@ Copia el mensaje de la fase en un chat nuevo abierto **en esta carpeta**. `CLAUD
   - El README ya no enlaza a Agensi. Indica que hace falta un agente con terminal en Windows (los chats web no sirven) y menciona Antigravity.
   - SKILL.md toma de la versión de Agensi la descarga con permiso desde la URL fija de v1.0.0 y la comprobación SHA-256. La versión sigue siendo 1.0.0.
   - Faltan en la Release v1.0.0 `IA_Claude.zip`, `IA_ChatGPT-Codex.zip` e `IA_Gemini.zip` (se arman con `ia/crear_paquetes.bat`). No hay que reemplazar `IA_fisgraf-cli.exe`.
+- [x] **Selección de idioma: español e inglés** (pedido del usuario, 2026-12-23)
+  - Menú **Idioma / Language** en FisGraf y FisErr. La preferencia es común a las dos y se guarda en `%APPDATA%\FisGraf\idioma.txt`; por defecto, español.
+  - `src/i18n.rs`: cada texto lleva sus dos versiones donde se usa (`t`, `tf!`, `Tr`), así que el compilador comprueba que no falte ninguna y que los argumentos coincidan. Incluye los errores y avisos de la lógica numérica y los textos que el programa escribe en el gráfico («Ajuste», «Residuos», la tabla LaTeX).
+  - Al cambiar de idioma se rehacen los cálculos. `Output` y la vista LaTeX guardan el idioma con que se hicieron, para no mostrar uno viejo.
+  - No se traducen los datos del usuario, los ejemplos ni la hoja `Datos` de los CSV (su nombre se guarda en los proyectos). `fisgraf-cli` sigue en español y los manuales también.
+  - Pruebas `tests/idioma.rs` en `graficos/` y `errores/`: la primera recorre las pestañas en inglés y falla si queda un texto en español.
+  - `crear_portable.bat` (gráficos y errores) llama a `System32\tar.exe` con ruta completa: ejecutado desde Git Bash encontraba el `tar` de GNU, que guarda un tar con extensión `.zip`.
+  - Release v1.0.0 actualizada con todos los paquetes, incluidos los tres zip de IA que faltaban. `IA_fisgraf-cli.exe` suelto no cambió (la skill comprueba su SHA-256).

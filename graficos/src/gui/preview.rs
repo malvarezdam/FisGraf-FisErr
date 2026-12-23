@@ -1,6 +1,7 @@
 //! Vista rápida con egui_plot: se actualiza al instante mientras se edita.
 //! Es una aproximación; el gráfico final lo compone LaTeX.
 
+use crate::i18n::t;
 use egui::Ui;
 use egui_plot::{Corner, FilledArea, Legend, Line, LineStyle, MarkerShape, Plot, PlotPoints, Points};
 
@@ -67,23 +68,23 @@ fn segments(points: impl Iterator<Item = [f64; 2]>) -> Vec<Vec<[f64; 2]>> {
 }
 
 pub fn quick_preview(ui: &mut Ui, project: &ProjectConfig, out: Option<&Output>, busy: bool) {
-    ui.weak("Aproximada: el gráfico final se compone con LaTeX (pestaña «Vista LaTeX»).");
+    ui.weak(t("Aproximada: el gráfico final se compone con LaTeX (pestaña «Vista LaTeX»).", "Approximate: the final plot is typeset with LaTeX (“LaTeX view” tab)."));
     let Some(out) = out else {
         ui.add_space(30.0);
         if busy {
             ui.horizontal(|ui| {
                 ui.spinner();
-                ui.label("Calculando…");
+                ui.label(t("Calculando…", "Calculating…"));
             });
         } else {
-            ui.label("Abre un Excel en la pestaña Datos y define una serie para ver el gráfico.");
+            ui.label(t("Abre un Excel en la pestaña Datos y define una serie para ver el gráfico.", "Open an Excel file in the Data tab and define a series to see the plot."));
         }
         return;
     };
     let scene = &out.scene;
     if scene.points.is_empty() && scene.curves.is_empty() {
         ui.add_space(30.0);
-        ui.label("Todavía no hay nada que dibujar: revisa las series y los mensajes de abajo.");
+        ui.label(t("Todavía no hay nada que dibujar: revisa las series y los mensajes de abajo.", "There is nothing to draw yet: check the series and the messages below."));
         return;
     }
 

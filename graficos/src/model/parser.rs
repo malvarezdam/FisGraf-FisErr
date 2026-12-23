@@ -11,10 +11,11 @@
 //! La multiplicación implícita se admite delante de un nombre o un paréntesis:
 //! `2pi`, `2(x + 1)`, `a(x - b)`. `**` equivale a `^`.
 
+use crate::i18n::t;
 use super::ast::{Expr, Func};
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
-#[error("{message} (posición {})", .position + 1)]
+#[error("{}", tf!("{message} (posición {})" => "{message} (position {})", .position + 1))]
 pub struct ParseError {
     pub message: String,
     /// Índice del carácter (base 0) donde se detectó el error.
@@ -73,7 +74,7 @@ fn lex(src: &str) -> Result<Vec<Token>, ParseError> {
                 }
             }
             if chars.get(i) == Some(&'.') {
-                return error("número mal escrito: tiene dos puntos decimales", i);
+                return error(t("número mal escrito: tiene dos puntos decimales", "badly written number: it has two decimal points"), i);
             }
             // Exponente solo si sigue un dígito: `2e` es 2·e, `2e-3` es 0,002.
             if matches!(chars.get(i), Some('e' | 'E'))
@@ -87,7 +88,7 @@ fn lex(src: &str) -> Result<Vec<Token>, ParseError> {
             let text: String = chars[start..i].iter().collect();
             match text.parse() {
                 Ok(v) => Tok::Num(v),
-                Err(_) => return error(format!("número inválido «{text}»"), start),
+                Err(_) => return error(tf!("número inválido «{text}»" => "invalid number “{text}”"), start),
             }
         } else if c.is_alphabetic() || c == '_' {
             while chars.get(i).is_some_and(|c| c.is_alphanumeric() || *c == '_') {
@@ -109,7 +110,7 @@ fn lex(src: &str) -> Result<Vec<Token>, ParseError> {
                 '(' => Tok::LParen,
                 ')' => Tok::RParen,
                 ',' | ';' => Tok::Comma,
-                _ => return error(format!("carácter inesperado «{c}»"), start),
+                _ => return error(tf!("carácter inesperado «{c}»" => "unexpected character “{c}”"), start),
             }
         };
         out.push(Token { tok, pos: start });
@@ -218,7 +219,7 @@ impl Parser {
                 }
                 if let Some(func) = Func::from_name(&name) {
                     if !is_call {
-                        return error(format!("la función «{name}» necesita paréntesis: {name}(…)"), pos);
+                        return error(tf!("la función «{name}» necesita paréntesis: {name}(…)" => "the function “{name}” needs parentheses: {name}(…)"), pos);
                     }
                     let arg = self.args(&name, 1, pos)?.pop().expect("1 argumento");
                     return Ok(Expr::Call(func, Box::new(arg)));
@@ -232,20 +233,20 @@ impl Parser {
             Tok::LParen => {
                 let inner = self.expr()?;
                 if *self.peek() != Tok::RParen {
-                    return error("falta cerrar un paréntesis «)»", self.pos());
+                    return error(t("falta cerrar un paréntesis «)»", "missing closing parenthesis “)”"), self.pos());
                 }
                 self.bump();
                 Ok(inner)
             }
-            Tok::End => error("la expresión termina de forma inesperada", pos),
-            Tok::RParen => error("paréntesis «)» sin abrir o vacío", pos),
-            _ => error("se esperaba un número, un nombre o «(»", pos),
+            Tok::End => error(t("la expresión termina de forma inesperada", "the expression ends unexpectedly"), pos),
+            Tok::RParen => error(t("paréntesis «)» sin abrir o vacío", "unopened or empty parenthesis “)”"), pos),
+            _ => error(t("se esperaba un número, un nombre o «(»", "expected a number, a name or “(”"), pos),
         }
     }
 
     fn args(&mut self, name: &str, count: usize, pos: usize) -> Result<Vec<Expr>, ParseError> {
         if *self.peek() != Tok::LParen {
-            return error(format!("la función «{name}» necesita paréntesis"), pos);
+            return error(tf!("la función «{name}» necesita paréntesis" => "the function “{name}” needs parentheses"), pos);
         }
         self.bump();
         let mut args = vec![self.expr()?];
@@ -254,12 +255,12 @@ impl Parser {
             args.push(self.expr()?);
         }
         if *self.peek() != Tok::RParen {
-            return error("falta cerrar un paréntesis «)»", self.pos());
+            return error(t("falta cerrar un paréntesis «)»", "missing closing parenthesis “)”"), self.pos());
         }
         self.bump();
         if args.len() != count {
             return error(
-                format!("«{name}» recibe {count} argumento(s), no {}", args.len()),
+                tf!("«{name}» recibe {count} argumento(s), no {}" => "“{name}” takes {count} argument(s), not {}", args.len()),
                 pos,
             );
         }
@@ -271,14 +272,14 @@ impl Parser {
 pub fn parse(src: &str) -> Result<Expr, ParseError> {
     let toks = lex(src)?;
     if toks.len() == 1 {
-        return error("la expresión está vacía", 0);
+        return error(t("la expresión está vacía", "the expression is empty"), 0);
     }
     let mut p = Parser { toks, i: 0 };
     let e = p.expr()?;
     match p.peek() {
         Tok::End => Ok(e),
-        Tok::RParen => error("paréntesis «)» sin abrir", p.pos()),
-        _ => error("se esperaba un operador (+ - * / ^)", p.pos()),
+        Tok::RParen => error(t("paréntesis «)» sin abrir", "unopened parenthesis “)”"), p.pos()),
+        _ => error(t("se esperaba un operador (+ - * / ^)", "expected an operator (+ - * / ^)"), p.pos()),
     }
 }
 

@@ -1,5 +1,6 @@
 //! Pestaña Datos: archivo Excel, hojas y selección de rangos con el ratón.
 
+use crate::i18n::t;
 use egui::{Color32, RichText, Sense, Ui};
 use egui_extras::{Column, TableBuilder};
 
@@ -41,7 +42,7 @@ impl FisGrafApp {
     pub fn assign_selection(&mut self, target: Target) {
         let Some(range) = self.selection_range() else { return };
         if let Err(e) = range.orientation() {
-            self.error(format!("No se puede asignar: {e}"));
+            self.error(tf!("No se puede asignar: {e}" => "Cannot assign: {e}"));
             return;
         }
         if self.selected_series.is_none_or(|id| self.project.series_by_id(id).is_none()) {
@@ -67,7 +68,7 @@ impl FisGrafApp {
         let by_columns = hi.col > lo.col;
         let count = if by_columns { hi.col - lo.col + 1 } else { hi.row - lo.row + 1 };
         if count < 2 || (!by_columns && hi.col == lo.col) {
-            self.error("Selecciona al menos dos columnas contiguas (x, y y opcionalmente σy).");
+            self.error(t("Selecciona al menos dos columnas contiguas (x, y y opcionalmente σy).", "Select at least two adjacent columns (x, y and optionally σy)."));
             return false;
         }
         let make = |k: u32| -> String {
@@ -111,23 +112,23 @@ impl FisGrafApp {
     }
 
     pub(crate) fn data_panel(&mut self, ui: &mut Ui) {
-        ui.heading("Archivo Excel");
+        ui.heading(t("Archivo Excel", "Excel file"));
         ui.horizontal(|ui| match &self.project.excel_path {
             Some(p) => {
                 let name = p.file_name().map_or_else(|| p.display().to_string(), |n| n.to_string_lossy().into_owned());
                 ui.label(RichText::new(name).strong()).on_hover_text(p.display().to_string());
             }
             None => {
-                ui.weak("Ningún archivo abierto");
+                ui.weak(t("Ningún archivo abierto", "No file open"));
             }
         });
         ui.horizontal(|ui| {
-            if ui.button("Abrir Excel…").clicked()
-                && let Some(p) = rfd::FileDialog::new().add_filter("Hojas de cálculo y CSV", &["xlsx", "xlsm", "xls", "xlsb", "ods", "csv", "tsv", "txt"]).pick_file()
+            if ui.button(t("Abrir Excel…", "Open Excel…")).clicked()
+                && let Some(p) = rfd::FileDialog::new().add_filter(t("Hojas de cálculo y CSV", "Spreadsheets and CSV"), &["xlsx", "xlsm", "xls", "xlsb", "ods", "csv", "tsv", "txt"]).pick_file()
             {
                 self.project.excel_path = Some(p);
             }
-            if self.project.excel_path.is_some() && ui.button("Recargar").on_hover_text("Volver a leer el archivo si lo editaste").clicked() {
+            if self.project.excel_path.is_some() && ui.button(t("Recargar", "Reload")).on_hover_text(t("Volver a leer el archivo si lo editaste", "Read the file again if you edited it")).clicked() {
                 self.reload_workbook();
             }
         });
@@ -136,13 +137,13 @@ impl FisGrafApp {
         }
         let Some(book) = self.workbook.clone() else {
             ui.add_space(10.0);
-            ui.label("Abre un archivo .xlsx, .xls u .ods con tus mediciones.");
+            ui.label(t("Abre un archivo .xlsx, .xls u .ods con tus mediciones.", "Open an .xlsx, .xls or .ods file with your measurements."));
             return;
         };
 
         ui.separator();
         ui.horizontal(|ui| {
-            ui.label("Hoja:");
+            ui.label(t("Hoja:", "Sheet:"));
             let current = self.sheet.clone().unwrap_or_default();
             let r = egui::ComboBox::from_id_salt("hoja").selected_text(&current).show_ui(ui, |ui| {
                 for name in book.sheet_names() {
@@ -152,32 +153,32 @@ impl FisGrafApp {
                     }
                 }
             });
-            crate::gui::widgets::accessible(&r.response, egui::Role::ComboBox, "Hoja");
+            crate::gui::widgets::accessible(&r.response, egui::Role::ComboBox, t("Hoja", "Sheet"));
         });
 
-        ui.weak("Clic en una celda y Mayús+clic en otra para seleccionar un rango. Clic en la letra de una columna la selecciona desde la fila 2.");
+        ui.weak(t("Clic en una celda y Mayús+clic en otra para seleccionar un rango. Clic en la letra de una columna la selecciona desde la fila 2.", "Click a cell and Shift+click another to select a range. Clicking a column letter selects it from row 2."));
         let sel = self.selection_range();
         ui.horizontal(|ui| {
-            ui.label("Selección:");
+            ui.label(t("Selección:", "Selection:"));
             match &sel {
                 Some(r) => ui.monospace(r.to_string()),
-                None => ui.weak("ninguna"),
+                None => ui.weak(t("ninguna", "none")),
             };
         });
-        ui.checkbox(&mut self.open_ended, "Hasta el final de la columna (B2:B)")
-            .on_hover_text("El rango crece solo si agregas filas al Excel");
+        ui.checkbox(&mut self.open_ended, t("Hasta el final de la columna (B2:B)", "To the end of the column (B2:B)"))
+            .on_hover_text(t("El rango crece solo si agregas filas al Excel", "The range grows by itself if you add rows to the Excel file"));
 
         let series_name = self.selected_series.and_then(|id| self.project.series_by_id(id)).map(|s| s.label.clone());
         ui.horizontal_wrapped(|ui| {
             ui.label(match &series_name {
-                Some(n) => format!("Asignar a «{n}»:"),
-                None => "Asignar a una serie nueva:".into(),
+                Some(n) => tf!("Asignar a «{n}»:" => "Assign to “{n}”:"),
+                None => t("Asignar a una serie nueva:", "Assign to a new series:").into(),
             });
             for (target, text, tip) in [
-                (Target::X, "→ x", "Variable independiente"),
-                (Target::Y, "→ y", "Variable dependiente"),
-                (Target::XError, "→ σx", "Errores de x"),
-                (Target::YError, "→ σy", "Errores de y"),
+                (Target::X, "→ x", t("Variable independiente", "Independent variable")),
+                (Target::Y, "→ y", t("Variable dependiente", "Dependent variable")),
+                (Target::XError, "→ σx", t("Errores de x", "x errors")),
+                (Target::YError, "→ σy", t("Errores de y", "y errors")),
             ] {
                 if ui.add_enabled(sel.is_some(), egui::Button::new(text)).on_hover_text(tip).clicked() {
                     self.assign_selection(target);
@@ -185,12 +186,12 @@ impl FisGrafApp {
             }
         });
         if ui
-            .add_enabled(sel.is_some(), egui::Button::new("Crear serie con la selección"))
-            .on_hover_text("2 columnas: x, y · 3 columnas: x, y, σy")
+            .add_enabled(sel.is_some(), egui::Button::new(t("Crear serie con la selección", "Create series from the selection")))
+            .on_hover_text(t("2 columnas: x, y · 3 columnas: x, y, σy", "2 columns: x, y · 3 columns: x, y, σy"))
             .clicked()
             && self.create_series_from_selection()
         {
-            self.info("Serie creada a partir de la selección");
+            self.info(t("Serie creada a partir de la selección", "Series created from the selection"));
         }
         ui.separator();
         self.cell_table(ui, &book);
@@ -204,7 +205,7 @@ impl FisGrafApp {
         }
         let cells = &self.preview_cache.as_ref().expect("recién calculada").1;
         if cells.is_empty() {
-            ui.weak("La hoja está vacía.");
+            ui.weak(t("La hoja está vacía.", "The sheet is empty."));
             return;
         }
         let rows = cells.len();
@@ -307,7 +308,7 @@ impl FisGrafApp {
             }
         }
         ui.horizontal(|ui| {
-            for (color, text) in [(X_FILL, "x"), (Y_FILL, "y"), (ERR_FILL, "errores"), (SELECTION, "selección")] {
+            for (color, text) in [(X_FILL, "x"), (Y_FILL, "y"), (ERR_FILL, t("errores", "errors")), (SELECTION, t("selección", "selection"))] {
                 let (rect, _) = ui.allocate_exact_size(egui::vec2(12.0, 12.0), Sense::hover());
                 ui.painter().rect_filled(rect, 2.0, color);
                 ui.weak(text);

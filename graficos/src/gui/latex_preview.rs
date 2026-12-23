@@ -4,6 +4,7 @@
 //! Se compila solo cuando el cálculo del proyecto actual terminó, nunca dos
 //! veces a la vez, y en una carpeta propia para no pisar una exportación.
 
+use crate::i18n::{Lang, lang, t};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
@@ -23,16 +24,18 @@ use crate::render::generate;
 const DPI: u32 = 200;
 
 struct Rendered {
-    project: ProjectConfig,
     image: ColorImage,
     elapsed: Duration,
 }
 
+/// Lo que determina el contenido de la imagen.
+type Key = (ProjectConfig, Lang);
+
 #[derive(Default)]
 pub struct LatexPreview {
-    job: Option<(ProjectConfig, Receiver<Result<Rendered, String>>)>,
-    /// Proyecto de la última imagen o error.
-    shown_for: Option<ProjectConfig>,
+    job: Option<(Key, Receiver<Result<Rendered, String>>)>,
+    /// Proyecto e idioma de la última imagen o error.
+    shown_for: Option<Key>,
     texture: Option<TextureHandle>,
     error: Option<String>,
     elapsed: Option<Duration>,
@@ -54,7 +57,7 @@ fn render(project: ProjectConfig, out: Arc<Output>) -> Result<Rendered, String> 
     let img = image::load_from_memory(&bytes).map_err(|e| e.to_string())?.to_rgba8();
     let size = [img.width() as usize, img.height() as usize];
     let image = ColorImage::from_rgba_unmultiplied(size, img.as_raw());
-    Ok(Rendered { project, image, elapsed: start.elapsed() })
+    Ok(Rendered { image, elapsed: start.elapsed() })
 }
 
 impl LatexPreview {
@@ -76,53 +79,52 @@ impl LatexPreview {
         if let Some((_, rx)) = &self.job
             && let Ok(result) = rx.try_recv()
         {
-            let (for_project, _) = self.job.take().expect("hay trabajo");
+            let (key, _) = self.job.take().expect("hay trabajo");
             match result {
                 Ok(r) => {
                     self.texture = Some(ctx.load_texture("vista_latex", r.image, TextureOptions::LINEAR));
                     self.elapsed = Some(r.elapsed);
                     self.error = None;
-                    self.shown_for = Some(r.project);
                 }
                 Err(e) => {
                     self.error = Some(e);
-                    self.shown_for = Some(for_project);
                 }
             }
+            self.shown_for = Some(key);
         }
-        if self.job.is_some() || self.shown_for.as_ref() == Some(project) {
+        if self.job.is_some() || self.shown_for.as_ref().is_some_and(|(p, l)| p == project && *l == lang()) {
             return;
         }
-        // Solo con el cálculo del proyecto actual ya terminado.
-        let Some(out) = latest.filter(|o| o.project == *project) else { return };
+        // Solo con el cálculo del proyecto actual, en el idioma actual, ya terminado.
+        let Some(out) = latest.filter(|o| o.project == *project && o.lang == lang()) else { return };
         let (tx, rx) = channel();
         let (p, o, ctx2) = (project.clone(), out.clone(), ctx.clone());
         std::thread::spawn(move || {
             let _ = tx.send(render(p, o));
             ctx2.request_repaint();
         });
-        self.job = Some((project.clone(), rx));
+        self.job = Some(((project.clone(), lang()), rx));
     }
 
     pub fn ui(&self, ui: &mut Ui) {
         ui.horizontal(|ui| {
             if self.job.is_some() {
                 ui.spinner();
-                ui.label("Compilando con LaTeX…");
+                ui.label(t("Compilando con LaTeX…", "Compiling with LaTeX…"));
             } else if let Some(t) = self.elapsed {
-                ui.weak(format!("Compilado en {:.1} s", t.as_secs_f32()));
+                ui.weak(tf!("Compilado en {:.1} s" => "Compiled in {:.1} s", t.as_secs_f32()));
             }
         });
         if let Some(e) = &self.error {
-            ui.colored_label(ERROR_COLOR, "No se pudo compilar el gráfico:");
+            ui.colored_label(ERROR_COLOR, t("No se pudo compilar el gráfico:", "The plot could not be compiled:"));
             egui::ScrollArea::vertical().max_height(160.0).id_salt("error_latex").show(ui, |ui| {
                 ui.monospace(e);
             });
-            ui.weak("Revisa las etiquetas y leyendas: todo texto del gráfico se interpreta como LaTeX.");
+            ui.weak(t("Revisa las etiquetas y leyendas: todo texto del gráfico se interpreta como LaTeX.", "Check the labels and legends: all text in the plot is interpreted as LaTeX."));
         }
         let Some(tex) = &self.texture else {
             if self.error.is_none() && self.job.is_none() {
-                ui.weak("La vista LaTeX aparece cuando hay algo que dibujar.");
+                ui.weak(t("La vista LaTeX aparece cuando hay algo que dibujar.", "The LaTeX view appears when there is something to draw."));
             }
             return;
         };
@@ -134,7 +136,7 @@ impl LatexPreview {
             ui.add(egui::Image::new((tex.id(), size * scale)));
         });
         if self.error.is_some() {
-            ui.weak("(se muestra la última versión que compiló)");
+            ui.weak(t("(se muestra la última versión que compiló)", "(showing the last version that compiled)"));
         }
     }
 }

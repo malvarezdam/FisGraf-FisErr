@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 
 use crate::config::ProjectConfig;
 use crate::data::Workbook;
+use crate::i18n::{Lang, lang};
 use crate::pipeline::{Computed, build_scene, compute};
 use crate::render::Scene;
 
@@ -21,6 +22,8 @@ pub struct Output {
     pub project: ProjectConfig,
     pub computed: Computed,
     pub scene: Scene,
+    /// Idioma de los avisos y textos.
+    pub lang: Lang,
     pub elapsed: Duration,
 }
 
@@ -89,9 +92,10 @@ impl Worker {
         let tx = self.tx.clone();
         std::thread::spawn(move || {
             let start = Instant::now();
+            let lang = lang();
             let computed = compute(&project, book.as_deref());
             let scene = build_scene(&project, &computed);
-            let _ = tx.send(Output { project, computed, scene, elapsed: start.elapsed() });
+            let _ = tx.send(Output { project, computed, scene, lang, elapsed: start.elapsed() });
             wake();
         });
         Some(Duration::from_millis(50))

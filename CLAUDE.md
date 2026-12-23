@@ -54,7 +54,8 @@ La parte de IA (`ia/`) contiene:
 
   Después anótalo en `graficos/PLAN.md` y haz un commit.
 - **Commits intermedios:** si la sesión puede cortarse a mitad de un cambio grande, haz commits intermedios con el prefijo `WIP:`.
-- **Idioma:** interfaz, comentarios de usuario y mensajes en **español**; identificadores de código en inglés.
+- **Idioma:** comentarios de usuario en **español**; identificadores de código en inglés.
+- **Textos de la interfaz y mensajes:** siempre en **español e inglés**, juntos en el código (`graficos/src/i18n.rs`): `t("Guardar", "Save")`, `tf!("{n} puntos" => "{n} points")` y `Tr("…", "…")` en tablas constantes. El español es el idioma por defecto. `fisgraf-cli` responde siempre en español. Las pruebas en inglés van en `tests/idioma.rs`, porque el idioma es global al proceso.
 - **Gráficos:** todo texto que aparezca en el gráfico (etiquetas, leyendas, ecuaciones) se escribe en LaTeX.
 - **Lógica numérica:** vive solo en `graficos/src`. FisErr y `fisgraf-cli` la usan; no la copies.
 

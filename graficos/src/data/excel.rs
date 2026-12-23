@@ -3,6 +3,7 @@
 //! El libro se carga entero en memoria al abrirlo, así la interfaz puede
 //! consultar celdas y vistas previas sin volver a leer el archivo.
 
+use crate::i18n::t;
 use std::path::{Path, PathBuf};
 
 use calamine::{Data, Range, Reader, open_workbook_auto};
@@ -39,7 +40,7 @@ impl Workbook {
             sheets.push(Sheet { name, cells });
         }
         if sheets.is_empty() {
-            return Err(open_err(&"el libro no tiene hojas"));
+            return Err(open_err(&t("el libro no tiene hojas", "the workbook has no sheets")));
         }
         Ok(Self {
             path: path.to_owned(),

@@ -22,25 +22,25 @@ use compile::{Node, compile};
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum ModelError {
-    #[error("error en la ecuación: {0}")]
+    #[error("{}", tf!("error en la ecuación: {}" => "error in the equation: {}", .0))]
     Parse(#[from] ParseError),
 
-    #[error("nombres sin definir: {}. Decláralos como parámetro o como constante", .0.join(", "))]
+    #[error("{}", tf!("nombres sin definir: {}. Decláralos como parámetro o como constante" => "undefined names: {}. Declare them as a parameter or a constant", .0.join(", ")))]
     Unknown(Vec<String>),
 
-    #[error("el parámetro «{0}» no aparece en la ecuación")]
+    #[error("{}", tf!("el parámetro «{}» no aparece en la ecuación" => "the parameter “{}” does not appear in the equation", .0))]
     UnusedParameter(String),
 
-    #[error("el nombre «{0}» está repetido")]
+    #[error("{}", tf!("el nombre «{}» está repetido" => "the name “{}” is repeated", .0))]
     Duplicate(String),
 
-    #[error("«{0}» es un nombre reservado (función o constante)")]
+    #[error("{}", tf!("«{}» es un nombre reservado (función o constante)" => "“{}” is a reserved name (function or constant)", .0))]
     Reserved(String),
 
-    #[error("«{0}» no es un nombre válido: usa letras, dígitos y _, empezando por letra")]
+    #[error("{}", tf!("«{}» no es un nombre válido: usa letras, dígitos y _, empezando por letra" => "“{}” is not a valid name: use letters, digits and _, starting with a letter", .0))]
     InvalidName(String),
 
-    #[error("la constante «{0}» no tiene un valor finito")]
+    #[error("{}", tf!("la constante «{}» no tiene un valor finito" => "the constant “{}” does not have a finite value", .0))]
     NonFiniteConstant(String),
 }
 

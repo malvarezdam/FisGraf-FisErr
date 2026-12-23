@@ -1,5 +1,6 @@
 //! Compilación con LuaLaTeX o pdfLaTeX y lectura de errores del `.log`.
 
+use crate::i18n::t;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -36,7 +37,7 @@ pub(crate) fn run(program: &str, args: &[&str], dir: &Path, timeout: Duration) -
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
-    let mut child = cmd.spawn().map_err(|e| RenderError::Io(format!("no se pudo ejecutar {program}: {e}")))?;
+    let mut child = cmd.spawn().map_err(|e| RenderError::Io(tf!("no se pudo ejecutar {program}: {e}" => "could not run {program}: {e}")))?;
     let start = Instant::now();
     loop {
         if let Some(status) = child.try_wait().map_err(|e| RenderError::Io(e.to_string()))? {
@@ -86,7 +87,7 @@ pub fn compile_pdf(tex: &str, engine: LatexEngine, dir: &Path, stem: &str, timeo
         },
         None => RenderError::Latex {
             line: None,
-            message: "la compilación falló sin un mensaje reconocible; revisa el archivo .log".into(),
+            message: t("la compilación falló sin un mensaje reconocible; revisa el archivo .log", "compilation failed without a recognizable message; check the .log file").into(),
             source_line: None,
             context: String::new(),
         },

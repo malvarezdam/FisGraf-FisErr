@@ -12,6 +12,7 @@ fn icon() -> Option<Arc<egui::IconData>> {
 }
 
 fn main() -> eframe::Result {
+    fisgraf::i18n::load_saved();
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("FisGraf")
         .with_inner_size([1400.0, 860.0])

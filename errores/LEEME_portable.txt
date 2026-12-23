@@ -18,6 +18,8 @@ programa: basta con hacer doble clic en FisErr\FisErr.exe.
 
 Notas
 -----
+- Idioma: menú "Idioma / Language" (español o inglés).
+  Language: choose English in the "Idioma / Language" menu.
 - Si Windows muestra "Windows protegió su PC", pulsa "Más información" y
   luego "Ejecutar de todas formas" (el .exe no está firmado).
 - Para un acceso directo: clic derecho sobre el .exe > Enviar a > Escritorio.

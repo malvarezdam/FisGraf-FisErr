@@ -1,5 +1,6 @@
 //! Ejemplos incluidos en el programa (no dependen de archivos externos).
 
+use fisgraf::i18n::Tr;
 use fisgraf::config::{InputDistribution, PropagationConfig, PropagationMethod, PropagationVariable};
 
 fn measured(name: &str, value: f64, sigma: f64, unit: &str) -> PropagationVariable {
@@ -75,11 +76,11 @@ pub fn resorte() -> PropagationConfig {
 
 type Maker = fn() -> PropagationConfig;
 
-pub const ALL: [(&str, Maker); 6] = [
-    ("Péndulo: g = 4π²L/T²", pendulo),
-    ("Densidad de un cilindro", densidad),
-    ("Resistencias en paralelo", paralelo),
-    ("Energía cinética", energia),
-    ("Ley de Snell", snell),
-    ("Constante de un resorte", resorte),
+pub const ALL: [(Tr, Maker); 6] = [
+    (Tr("Péndulo: g = 4π²L/T²", "Pendulum: g = 4π²L/T²"), pendulo),
+    (Tr("Densidad de un cilindro", "Density of a cylinder"), densidad),
+    (Tr("Resistencias en paralelo", "Resistors in parallel"), paralelo),
+    (Tr("Energía cinética", "Kinetic energy"), energia),
+    (Tr("Ley de Snell", "Snell's law"), snell),
+    (Tr("Constante de un resorte", "Spring constant"), resorte),
 ];

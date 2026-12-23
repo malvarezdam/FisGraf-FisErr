@@ -1,6 +1,7 @@
 //! Referencias de celdas en notación A1: `B2`, `B2:B20`, `Hoja1!B2:B20`,
 //! `'Mi hoja'!B2:B20` y rangos abiertos `B2:B` (hasta el final de los datos).
 
+use crate::i18n::t;
 use std::fmt;
 use std::str::FromStr;
 
@@ -41,13 +42,13 @@ impl FromStr for CellRef {
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum RangeError {
-    #[error("el rango está vacío")]
+    #[error("{}", t("el rango está vacío", "the range is empty"))]
     Empty,
-    #[error("celda inválida `{0}`: se espera algo como `B2`")]
+    #[error("{}", tf!("celda inválida `{}`: se espera algo como `B2`" => "invalid cell `{}`: expected something like `B2`", .0))]
     Cell(String),
-    #[error("rango inválido `{0}`: se espera algo como `Hoja1!B2:B20`")]
+    #[error("{}", tf!("rango inválido `{}`: se espera algo como `Hoja1!B2:B20`" => "invalid range `{}`: expected something like `Sheet1!B2:B20`", .0))]
     Range(String),
-    #[error("el rango `{0}` debe ser una sola columna o una sola fila")]
+    #[error("{}", tf!("el rango `{}` debe ser una sola columna o una sola fila" => "the range `{}` must be a single column or a single row", .0))]
     NotVector(String),
 }
 

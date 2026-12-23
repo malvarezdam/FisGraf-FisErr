@@ -15,6 +15,7 @@
 //!
 //! Las derivadas son simbólicas (exactas), las mismas del módulo de ajuste.
 
+use crate::i18n::t;
 use std::collections::HashMap;
 
 use nalgebra::{DMatrix, DVector};
@@ -89,27 +90,27 @@ pub const ALL_METHODS: [PropagationMethod; 5] = [
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum PropagationError {
-    #[error("la ecuación está vacía")]
+    #[error("{}", t("la ecuación está vacía", "the equation is empty"))]
     Empty,
     #[error("{0}")]
     Model(String),
-    #[error("la incertidumbre de «{0}» debe ser un número ≥ 0")]
+    #[error("{}", tf!("la incertidumbre de «{}» debe ser un número ≥ 0" => "the uncertainty of “{}” must be a number ≥ 0", .0))]
     BadSigma(String),
-    #[error("el valor de «{0}» no es un número finito")]
+    #[error("{}", tf!("el valor de «{}» no es un número finito" => "the value of “{}” is not a finite number", .0))]
     BadValue(String),
-    #[error("correlación inválida entre «{0}» y «{1}»: deben ser dos variables medidas distintas y |ρ| ≤ 1")]
+    #[error("{}", tf!("correlación inválida entre «{}» y «{}»: deben ser dos variables medidas distintas y |ρ| ≤ 1" => "invalid correlation between “{}” and “{}”: they must be two different measured variables with |ρ| ≤ 1", .0, .1))]
     BadCorrelation(String, String),
-    #[error("la matriz de correlación no es definida positiva: revisa los coeficientes ρ")]
+    #[error("{}", t("la matriz de correlación no es definida positiva: revisa los coeficientes ρ", "the correlation matrix is not positive definite: check the ρ coefficients"))]
     NotPositiveDefinite,
-    #[error("la ecuación no se puede evaluar con estos valores (división por cero, raíz de negativo…)")]
+    #[error("{}", t("la ecuación no se puede evaluar con estos valores (división por cero, raíz de negativo…)", "the equation cannot be evaluated with these values (division by zero, root of a negative number…)"))]
     NonFinite,
 }
 
 fn model_error(e: ModelError) -> PropagationError {
     PropagationError::Model(match e {
-        ModelError::UnusedParameter(n) => format!("la variable «{n}» no aparece en la ecuación"),
+        ModelError::UnusedParameter(n) => tf!("la variable «{n}» no aparece en la ecuación" => "the variable “{n}” does not appear in the equation"),
         ModelError::Unknown(names) => {
-            format!("nombres sin definir: {}. Agrégalos como variable o constante", names.join(", "))
+            tf!("nombres sin definir: {}. Agrégalos como variable o constante" => "undefined names: {}. Add them as a variable or a constant", names.join(", "))
         }
         other => other.to_string(),
     })
@@ -142,7 +143,7 @@ pub fn propagate(cfg: &PropagationConfig) -> Result<PropagationReport, Propagati
         return Err(PropagationError::NonFinite);
     }
     if m == 0 {
-        warnings.push("no hay variables medidas: el resultado no tiene incertidumbre".into());
+        warnings.push(t("no hay variables medidas: el resultado no tiene incertidumbre", "there are no measured variables: the result has no uncertainty").into());
     }
 
     // Matriz de correlación.
@@ -195,10 +196,10 @@ pub fn propagate(cfg: &PropagationConfig) -> Result<PropagationReport, Propagati
     let shift = 0.5 * (0..m).flat_map(|i| (0..m).map(move |j| (i, j))).map(|(i, j)| hess[(i, j)] * cov[(i, j)]).sum::<f64>();
     let mut var_2 = var_lin + extra;
     if correlated {
-        warnings.push("segundo orden: los términos de orden superior suponen entradas independientes".into());
+        warnings.push(t("segundo orden: los términos de orden superior suponen entradas independientes", "second order: the higher-order terms assume independent inputs").into());
     }
     if !var_2.is_finite() || var_2 < 0.0 {
-        warnings.push("segundo orden: la corrección no es válida aquí; se usa la varianza lineal".into());
+        warnings.push(t("segundo orden: la corrección no es válida aquí; se usa la varianza lineal", "second order: the correction is not valid here; the linear variance is used").into());
         var_2 = var_lin;
     }
     let mean_2 = f0 + if shift.is_finite() { shift } else { 0.0 };
@@ -217,7 +218,7 @@ pub fn propagate(cfg: &PropagationConfig) -> Result<PropagationReport, Propagati
     let sigma_kragten = if delta.iter().all(|d| d.is_finite()) {
         (dv.transpose() * &r * &dv)[(0, 0)].max(0.0).sqrt()
     } else {
-        warnings.push("Kragten: la ecuación no se puede evaluar a ±σ de algún valor".into());
+        warnings.push(t("Kragten: la ecuación no se puede evaluar a ±σ de algún valor", "Kragten: the equation cannot be evaluated at ±σ from some value").into());
         f64::NAN
     };
 
@@ -313,7 +314,7 @@ fn monte_carlo(
     }
     let lost = n - values.len();
     if lost > 0 {
-        warnings.push(format!("Monte Carlo: {lost} de {n} muestras dieron un valor no finito y se descartaron"));
+        warnings.push(tf!("Monte Carlo: {lost} de {n} muestras dieron un valor no finito y se descartaron" => "Monte Carlo: {lost} of {n} samples gave a non-finite value and were discarded"));
     }
     if values.len() < 2 {
         return Err(PropagationError::NonFinite);

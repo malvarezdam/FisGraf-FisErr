@@ -1,5 +1,6 @@
 //! Controles reutilizables para editar la configuración.
 
+use crate::i18n::{Tr, t};
 use egui::{Color32, Response, RichText, Ui};
 
 use crate::config::{DashPattern, ErrorSpec, LineStyle, Marker, Rgb};
@@ -42,29 +43,29 @@ pub fn rgb_edit(ui: &mut Ui, c: &mut Rgb) -> Response {
     r
 }
 
-pub const MARKERS: [(Marker, &str); 8] = [
-    (Marker::Circle, "● Círculo"),
-    (Marker::Square, "■ Cuadrado"),
-    (Marker::Triangle, "▲ Triángulo"),
-    (Marker::Diamond, "◆ Rombo"),
-    (Marker::Cross, "× Cruz"),
-    (Marker::Plus, "+ Más"),
-    (Marker::Star, "★ Estrella"),
-    (Marker::None, "Ninguno"),
+pub const MARKERS: [(Marker, Tr); 8] = [
+    (Marker::Circle, Tr("● Círculo", "● Circle")),
+    (Marker::Square, Tr("■ Cuadrado", "■ Square")),
+    (Marker::Triangle, Tr("▲ Triángulo", "▲ Triangle")),
+    (Marker::Diamond, Tr("◆ Rombo", "◆ Diamond")),
+    (Marker::Cross, Tr("× Cruz", "× Cross")),
+    (Marker::Plus, Tr("+ Más", "+ Plus")),
+    (Marker::Star, Tr("★ Estrella", "★ Star")),
+    (Marker::None, Tr("Ninguno", "None")),
 ];
 
-pub const DASHES: [(DashPattern, &str); 7] = [
-    (DashPattern::Solid, "Continua"),
-    (DashPattern::Dashed, "Discontinua"),
-    (DashPattern::DenselyDashed, "Discontinua densa"),
-    (DashPattern::LooselyDashed, "Discontinua espaciada"),
-    (DashPattern::Dotted, "Punteada"),
-    (DashPattern::DenselyDotted, "Punteada densa"),
-    (DashPattern::DashDot, "Raya-punto"),
+pub const DASHES: [(DashPattern, Tr); 7] = [
+    (DashPattern::Solid, Tr("Continua", "Solid")),
+    (DashPattern::Dashed, Tr("Discontinua", "Dashed")),
+    (DashPattern::DenselyDashed, Tr("Discontinua densa", "Densely dashed")),
+    (DashPattern::LooselyDashed, Tr("Discontinua espaciada", "Loosely dashed")),
+    (DashPattern::Dotted, Tr("Punteada", "Dotted")),
+    (DashPattern::DenselyDotted, Tr("Punteada densa", "Densely dotted")),
+    (DashPattern::DashDot, Tr("Raya-punto", "Dash-dot")),
 ];
 
-fn name_of<T: PartialEq + Copy>(table: &[(T, &'static str)], v: T) -> &'static str {
-    table.iter().find(|(k, _)| *k == v).map_or("?", |(_, n)| n)
+fn name_of<T: PartialEq + Copy>(table: &[(T, Tr)], v: T) -> &'static str {
+    table.iter().find(|(k, _)| *k == v).map_or("?", |(_, n)| n.get())
 }
 
 /// Nombre accesible (lectores de pantalla) para un control sin etiqueta propia.
@@ -79,11 +80,11 @@ pub fn combo<T: PartialEq + Copy>(
     id: impl std::hash::Hash + std::fmt::Debug,
     name: &str,
     v: &mut T,
-    table: &[(T, &'static str)],
+    table: &[(T, Tr)],
 ) {
     let r = egui::ComboBox::from_id_salt(id).selected_text(name_of(table, *v)).show_ui(ui, |ui| {
         for (k, label) in table {
-            ui.selectable_value(v, *k, *label);
+            ui.selectable_value(v, *k, label.get());
         }
     });
     accessible(&r.response, egui::Role::ComboBox, name);
@@ -96,14 +97,14 @@ pub fn line_style_edit(ui: &mut Ui, id: impl std::hash::Hash + std::fmt::Debug +
             (Some(series), None) => {
                 let mut c = series;
                 ui.add_enabled_ui(false, |ui| rgb_edit(ui, &mut c));
-                if ui.small_button("Elegir color").clicked() {
+                if ui.small_button(t("Elegir color", "Choose color")).clicked() {
                     line.color = Some(series);
                 }
             }
             (Some(_), Some(mut c)) => {
                 rgb_edit(ui, &mut c);
                 line.color = Some(c);
-                if ui.small_button("Color de la serie").clicked() {
+                if ui.small_button(t("Color de la serie", "Series color")).clicked() {
                     line.color = None;
                 }
             }
@@ -113,12 +114,12 @@ pub fn line_style_edit(ui: &mut Ui, id: impl std::hash::Hash + std::fmt::Debug +
                 line.color = Some(c);
             }
         }
-        combo(ui, (id, "trazo"), "Trazo", &mut line.dash, &DASHES);
+        combo(ui, (id, "trazo"), t("Trazo", "Line style"), &mut line.dash, &DASHES);
     });
     ui.horizontal(|ui| {
-        ui.label("Grosor");
+        ui.label(t("Grosor", "Thickness"));
         ui.add(egui::DragValue::new(&mut line.width_pt).speed(0.05).range(0.1..=10.0).suffix(" pt"));
-        ui.label("Opacidad");
+        ui.label(t("Opacidad", "Opacity"));
         ui.add(egui::Slider::new(&mut line.opacity, 0.05..=1.0).fixed_decimals(2));
     });
 }
@@ -137,8 +138,8 @@ pub fn range_edit(ui: &mut Ui, text: &mut String, hint: &str) -> Response {
         if !text.trim().is_empty() {
             match validate_range(text) {
                 Ok(range) => {
-                    let kind = if range.orientation() == Ok(Orientation::Row) { "fila" } else { "columna" };
-                    ui.label(RichText::new("✔").color(OK_COLOR)).on_hover_text(format!("Rango válido ({kind})"));
+                    let kind = if range.orientation() == Ok(Orientation::Row) { t("fila", "row") } else { t("columna", "column") };
+                    ui.label(RichText::new("✔").color(OK_COLOR)).on_hover_text(tf!("Rango válido ({kind})" => "Valid range ({kind})"));
                 }
                 Err(e) => {
                     ui.label(RichText::new("✖").color(ERROR_COLOR)).on_hover_text(e);
@@ -159,12 +160,12 @@ enum ErrorKind {
     Resolution,
 }
 
-const ERROR_KINDS: [(ErrorKind, &str); 5] = [
-    (ErrorKind::None, "Sin error"),
-    (ErrorKind::Range, "Columna del Excel"),
-    (ErrorKind::Constant, "Constante"),
-    (ErrorKind::Percent, "Porcentaje"),
-    (ErrorKind::Resolution, "Resolución del instrumento"),
+const ERROR_KINDS: [(ErrorKind, Tr); 5] = [
+    (ErrorKind::None, Tr("Sin error", "No error")),
+    (ErrorKind::Range, Tr("Columna del Excel", "Excel column")),
+    (ErrorKind::Constant, Tr("Constante", "Constant")),
+    (ErrorKind::Percent, Tr("Porcentaje", "Percentage")),
+    (ErrorKind::Resolution, Tr("Resolución del instrumento", "Instrument resolution")),
 ];
 
 /// Editor de la incertidumbre de una variable.
@@ -178,7 +179,7 @@ pub fn error_spec_edit(ui: &mut Ui, id: impl std::hash::Hash + std::fmt::Debug +
     };
     let before = kind;
     ui.horizontal(|ui| {
-        combo(ui, (id, "tipo"), "Tipo de error", &mut kind, &ERROR_KINDS);
+        combo(ui, (id, "tipo"), t("Tipo de error", "Error type"), &mut kind, &ERROR_KINDS);
         if kind != before {
             *spec = match kind {
                 ErrorKind::None => ErrorSpec::None,
@@ -191,17 +192,17 @@ pub fn error_spec_edit(ui: &mut Ui, id: impl std::hash::Hash + std::fmt::Debug +
         match spec {
             ErrorSpec::None => {}
             ErrorSpec::Range(r) => {
-                range_edit(ui, r, "Hoja1!C2:C20");
+                range_edit(ui, r, t("Hoja1!C2:C20", "Sheet1!C2:C20"));
             }
             ErrorSpec::Constant(v) => {
-                ui.add(egui::DragValue::new(v).speed(0.001).range(0.0..=f64::MAX)).on_hover_text("σ igual para todas las mediciones");
+                ui.add(egui::DragValue::new(v).speed(0.001).range(0.0..=f64::MAX)).on_hover_text(t("σ igual para todas las mediciones", "same σ for all measurements"));
             }
             ErrorSpec::Percent(v) => {
                 ui.add(egui::DragValue::new(v).speed(0.1).range(0.0..=100.0).suffix(" %"));
             }
             ErrorSpec::Resolution(v) => {
                 ui.add(egui::DragValue::new(v).speed(0.001).range(0.0..=f64::MAX))
-                    .on_hover_text("σ = resolución / (2√3), distribución uniforme (GUM)");
+                    .on_hover_text(t("σ = resolución / (2√3), distribución uniforme (GUM)", "σ = resolution / (2√3), uniform distribution (GUM)"));
             }
         }
     });

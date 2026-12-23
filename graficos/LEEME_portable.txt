@@ -29,6 +29,8 @@ Settings elige "Always install missing packages".
 
 Notas
 -----
+- Idioma: menú "Idioma / Language" (español o inglés).
+  Language: choose English in the "Idioma / Language" menu.
 - Si Windows muestra "Windows protegió su PC", pulsa "Más información" y
   luego "Ejecutar de todas formas" (el .exe no está firmado).
 - Mantén las carpetas examples y datos_de_prueba junto a FisGraf.exe para

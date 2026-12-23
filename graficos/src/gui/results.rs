@@ -1,6 +1,7 @@
 //! Panel de resultados: parámetros con su error, estadísticos y correlaciones
 //! de cada ajuste, copiables en LaTeX o texto.
 
+use crate::i18n::{Tr, t};
 use egui::{RichText, Ui};
 
 use crate::config::{FitConfig, UncertaintyMethod};
@@ -12,8 +13,8 @@ use crate::model::symbol_latex;
 use crate::pipeline::FitOutcome;
 use crate::uncertainty::{SigFigs, UncertaintyResult};
 
-fn name_of<T: PartialEq + Copy>(table: &[(T, &'static str)], v: T) -> &'static str {
-    table.iter().find(|(k, _)| *k == v).map_or("?", |(_, n)| n)
+fn name_of<T: PartialEq + Copy>(table: &[(T, Tr)], v: T) -> &'static str {
+    table.iter().find(|(k, _)| *k == v).map_or("?", |(_, n)| n.get())
 }
 
 /// Número corto con coma o punto decimal.
@@ -33,11 +34,11 @@ pub fn results_latex(cfg: &FitConfig, out: &FitOutcome, u: &UncertaintyResult, c
         let s = format!("{v:.d$}");
         if comma { s.replace('.', "{,}") } else { s }
     };
-    let mut t = String::from("\\begin{tabular}{ll}\n\\hline\nParámetro & Valor \\\\\n\\hline\n");
+    let mut t = String::from(t("\\begin{tabular}{ll}\n\\hline\nParámetro & Valor \\\\\n\\hline\n", "\\begin{tabular}{ll}\n\\hline\nParameter & Value \\\\\n\\hline\n"));
     for (i, p) in u.params.iter().enumerate() {
         let unit = &cfg.model.parameters[i].unit;
         let value = if p.fixed {
-            format!("{} \\text{{ (fijo)}}", crate::model::number_latex(p.value, comma))
+            tf!("{} \\text{{ (fijo)}}" => "{} \\text{{ (fixed)}}", crate::model::number_latex(p.value, comma))
         } else {
             p.rounded(SigFigs::Auto, None).latex(comma)
         };
@@ -61,7 +62,7 @@ pub fn results_text(cfg: &FitConfig, out: &FitOutcome, u: &UncertaintyResult, co
     let mut t = String::new();
     for (i, p) in u.params.iter().enumerate() {
         let pc = &cfg.model.parameters[i];
-        let v = if p.fixed { format!("{} (fijo)", short(p.value, 6, comma)) } else { p.rounded(SigFigs::Auto, None).plain(comma) };
+        let v = if p.fixed { tf!("{} (fijo)" => "{} (fixed)", short(p.value, 6, comma)) } else { p.rounded(SigFigs::Auto, None).plain(comma) };
         t += format!("{} = {v} {}", pc.name, pc.unit).trim_end();
         t.push('\n');
     }
@@ -80,11 +81,11 @@ impl FisGrafApp {
         // conserva su alto aunque todavía no haya resultados.
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             let Some(out) = out else {
-                ui.weak("Sin resultados todavía.");
+                ui.weak(t("Sin resultados todavía.", "No results yet."));
                 return;
             };
             if out.computed.fits.is_empty() {
-                ui.weak("No hay ajustes activos. Crea uno en la pestaña Ajustes.");
+                ui.weak(t("No hay ajustes activos. Crea uno en la pestaña Ajustes.", "There are no active fits. Create one in the Fits tab."));
             }
             for run in &out.computed.fits {
                 let Some(cfg) = out.project.fits.iter().find(|f| f.id == run.fit_id) else { continue };
@@ -106,12 +107,12 @@ impl FisGrafApp {
 
 fn fit_result(ui: &mut Ui, cfg: &FitConfig, o: &FitOutcome, comma: bool) {
     let r = &o.result;
-    ui.weak(format!(
-        "{} · {} iteraciones{} · {}",
+    ui.weak(tf!(
+        "{} · {} iteraciones{} · {}" => "{} · {} iterations{} · {}",
         name_of(&FIT_METHODS, r.method),
         r.iterations,
-        if r.converged { "" } else { " · NO CONVERGIÓ" },
-        if r.weighted { "con pesos 1/σ²" } else { "sin pesos" }
+        if r.converged { "" } else { t(" · NO CONVERGIÓ", " · DID NOT CONVERGE") },
+        if r.weighted { t("con pesos 1/σ²", "with weights 1/σ²") } else { t("sin pesos", "unweighted") }
     ));
     for w in &r.warnings {
         ui.colored_label(WARN_COLOR, format!("⚠ {w}"));
@@ -119,20 +120,20 @@ fn fit_result(ui: &mut Ui, cfg: &FitConfig, o: &FitOutcome, comma: bool) {
     let u = match &o.uncertainty {
         Ok(u) => u,
         Err(e) => {
-            ui.colored_label(ERROR_COLOR, format!("Incertidumbre: {e}"));
+            ui.colored_label(ERROR_COLOR, tf!("Incertidumbre: {e}" => "Uncertainty: {e}"));
             return;
         }
     };
     for w in &u.warnings {
         ui.colored_label(WARN_COLOR, format!("⚠ {w}"));
     }
-    let level = format!("IC {:.0} %", u.confidence_level * 100.0);
+    let level = tf!("IC {:.0} %" => "CI {:.0} %", u.confidence_level * 100.0);
     let profile = u.method == UncertaintyMethod::ChiSquareProfile;
 
     ui.horizontal(|ui| {
         egui::Grid::new(("parametros_res", cfg.id, r.params.len())).striped(true).spacing([14.0, 3.0]).show(ui, |ui| {
-            ui.strong("Parámetro");
-            ui.strong("Valor ± σ");
+            ui.strong(t("Parámetro", "Parameter"));
+            ui.strong(t("Valor ± σ", "Value ± σ"));
             ui.strong(if profile { "−σ / +σ" } else { "σ" });
             ui.strong(&level);
             ui.end_row();
@@ -140,7 +141,7 @@ fn fit_result(ui: &mut Ui, cfg: &FitConfig, o: &FitOutcome, comma: bool) {
                 let pc = &cfg.model.parameters[i];
                 ui.label(latex_to_plain(&format!("${}$", symbol(cfg, i))));
                 if p.fixed {
-                    ui.label(format!("{} (fijo)", short(p.value, 6, comma)));
+                    ui.label(tf!("{} (fijo)" => "{} (fixed)", short(p.value, 6, comma)));
                     ui.label("—");
                     ui.label("—");
                 } else {
@@ -166,24 +167,24 @@ fn fit_result(ui: &mut Ui, cfg: &FitConfig, o: &FitOutcome, comma: bool) {
                 ui.end_row();
             };
             row("χ²", short(g.chi2, 4, comma));
-            row("ν (grados de libertad)", g.dof.to_string());
+            row(t("ν (grados de libertad)", "ν (degrees of freedom)"), g.dof.to_string());
             if let Some(c) = g.reduced_chi2 {
                 row("χ²_red", short(c, 3, comma));
             }
             if let Some(p) = g.p_value {
-                row("p-valor", short(p, 3, comma));
+                row(t("p-valor", "p-value"), short(p, 3, comma));
             }
             row("R²", short(g.r_squared, 5, comma));
             if let Some(s) = g.residual_std {
-                row("s (residuos)", short(s, 4, comma));
+                row(t("s (residuos)", "s (residuals)"), short(s, 4, comma));
             }
             row("AIC / BIC", format!("{} / {}", short(g.aic, 2, comma), short(g.bic, 2, comma)));
         });
     });
-    ui.weak(format!("Incertidumbre: {}", name_of(&UNCERTAINTY_METHODS, u.method)));
+    ui.weak(tf!("Incertidumbre: {}" => "Uncertainty: {}", name_of(&UNCERTAINTY_METHODS, u.method)));
 
     if u.free.len() > 1 {
-        egui::CollapsingHeader::new("Correlación entre parámetros").id_salt(("corr", cfg.id)).show(ui, |ui| {
+        egui::CollapsingHeader::new(t("Correlación entre parámetros", "Correlation between parameters")).id_salt(("corr", cfg.id)).show(ui, |ui| {
             egui::Grid::new(("corr_tabla", cfg.id)).spacing([12.0, 2.0]).show(ui, |ui| {
                 ui.label("");
                 for &i in &u.free {
@@ -200,15 +201,15 @@ fn fit_result(ui: &mut Ui, cfg: &FitConfig, o: &FitOutcome, comma: bool) {
                     ui.end_row();
                 }
             });
-            ui.weak("|ρ| > 0,95 (en naranja): parámetros muy correlacionados, el modelo podría estar sobreparametrizado.");
+            ui.weak(t("|ρ| > 0,95 (en naranja): parámetros muy correlacionados, el modelo podría estar sobreparametrizado.", "|ρ| > 0.95 (in orange): highly correlated parameters, the model may be overparameterized."));
         });
     }
 
     ui.horizontal(|ui| {
-        if ui.button("Copiar tabla LaTeX").clicked() {
+        if ui.button(t("Copiar tabla LaTeX", "Copy LaTeX table")).clicked() {
             ui.ctx().copy_text(results_latex(cfg, o, u, comma));
         }
-        if ui.button("Copiar texto").clicked() {
+        if ui.button(t("Copiar texto", "Copy text")).clicked() {
             ui.ctx().copy_text(results_text(cfg, o, u, comma));
         }
     });

@@ -26,7 +26,7 @@ copy /y LICENSE                            "%OUT%\LICENSE" >nul
 
 if not exist dist mkdir dist
 del /q dist\Errores_FisErr-portable.zip 2>nul
-tar -a -c -f dist\Errores_FisErr-portable.zip -C "%OUT%" FisErr LEEME.txt LICENSE
+"%SystemRoot%\System32\tar.exe" -a -c -f dist\Errores_FisErr-portable.zip -C "%OUT%" FisErr LEEME.txt LICENSE
 if errorlevel 1 goto fallo
 echo   dist\Errores_FisErr-portable.zip
 if /i not "%~1"=="sinpausa" pause

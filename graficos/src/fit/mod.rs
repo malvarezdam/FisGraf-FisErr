@@ -13,6 +13,7 @@ mod nelder_mead;
 mod odr;
 mod problem;
 
+use crate::i18n::t;
 use nalgebra::DMatrix;
 
 pub use crate::config::FitMethod;
@@ -123,34 +124,34 @@ impl FitResult {
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum FitError {
-    #[error("se esperaban {expected} valores iniciales y hay {got}")]
+    #[error("{}", tf!("se esperaban {expected} valores iniciales y hay {got}" => "expected {expected} initial values but got {got}"))]
     ParamCount { expected: usize, got: usize },
 
-    #[error("los datos tienen longitudes distintas")]
+    #[error("{}", t("los datos tienen longitudes distintas", "the data have different lengths"))]
     LengthMismatch,
 
-    #[error("hay {n} puntos y {m} parámetros libres: se necesitan al menos tantos puntos como parámetros")]
+    #[error("{}", tf!("hay {n} puntos y {m} parámetros libres: se necesitan al menos tantos puntos como parámetros" => "there are {n} points and {m} free parameters: at least as many points as parameters are needed"))]
     TooFewPoints { n: usize, m: usize },
 
-    #[error("el error de {axis} del punto {index} es {value}: para usar pesos todos los σ deben ser > 0 (o desactiva los pesos)")]
+    #[error("{}", tf!("el error de {axis} del punto {index} es {value}: para usar pesos todos los σ deben ser > 0 (o desactiva los pesos)" => "the error of {axis} at point {index} is {value}: to use weights every σ must be > 0 (or turn weights off)"))]
     BadSigma { axis: &'static str, index: usize, value: f64 },
 
-    #[error("el valor inicial de «{0}» no es un número finito")]
+    #[error("{}", tf!("el valor inicial de «{}» no es un número finito" => "the initial value of “{}” is not a finite number", .0))]
     NonFiniteInitial(String),
 
-    #[error("el valor inicial de «{name}» está fuera de sus límites")]
+    #[error("{}", tf!("el valor inicial de «{name}» está fuera de sus límites" => "the initial value of “{name}” is outside its bounds"))]
     InitialOutOfBounds { name: String },
 
-    #[error("el modelo no se puede evaluar con los valores iniciales (x = {x}): revisa los valores iniciales")]
+    #[error("{}", tf!("el modelo no se puede evaluar con los valores iniciales (x = {x}): revisa los valores iniciales" => "the model cannot be evaluated with the initial values (x = {x}): check the initial values"))]
     NonFiniteStart { x: f64 },
 
-    #[error("el ajuste lineal requiere un modelo lineal en los parámetros; usa Levenberg–Marquardt")]
+    #[error("{}", t("el ajuste lineal requiere un modelo lineal en los parámetros; usa Levenberg–Marquardt", "linear fitting requires a model that is linear in its parameters; use Levenberg–Marquardt"))]
     NotLinear,
 
-    #[error("la σ efectiva de algún punto es 0 o no finita: revisa los errores de x e y")]
+    #[error("{}", t("la σ efectiva de algún punto es 0 o no finita: revisa los errores de x e y", "the effective σ of some point is 0 or not finite: check the x and y errors"))]
     BadEffectiveSigma,
 
-    #[error("el ajuste falló: el modelo dejó de poder evaluarse")]
+    #[error("{}", t("el ajuste falló: el modelo dejó de poder evaluarse", "the fit failed: the model could no longer be evaluated"))]
     Failed,
 }
 
@@ -202,7 +203,7 @@ pub fn fit(model: &Model, data: &FitData, opts: &FitOptions) -> Result<FitResult
         FitMethod::Auto if model.is_linear() && !has_bounds => FitMethod::Linear,
         FitMethod::Auto => FitMethod::LevenbergMarquardt,
         FitMethod::EffectiveVariance | FitMethod::Odr if sx.is_none() => {
-            warnings.push("no hay errores en x: se ajusta por mínimos cuadrados ponderados en y".into());
+            warnings.push(t("no hay errores en x: se ajusta por mínimos cuadrados ponderados en y", "there are no x errors: fitting by weighted least squares in y").into());
             if model.is_linear() && !has_bounds { FitMethod::Linear } else { FitMethod::LevenbergMarquardt }
         }
         other => other,
@@ -215,7 +216,7 @@ pub fn fit(model: &Model, data: &FitData, opts: &FitOptions) -> Result<FitResult
         check_sigmas(sx, "x", true)?;
     }
     if sx.is_some() && !x_methods {
-        warnings.push("los errores de x no se usan con este método: elige varianza efectiva u ODR para tenerlos en cuenta".into());
+        warnings.push(t("los errores de x no se usan con este método: elige varianza efectiva u ODR para tenerlos en cuenta", "x errors are not used with this method: choose effective variance or ODR to take them into account").into());
     }
 
     let mut prob = Problem {
@@ -242,12 +243,12 @@ pub fn fit(model: &Model, data: &FitData, opts: &FitOptions) -> Result<FitResult
                 return Err(FitError::NotLinear);
             }
             if has_bounds {
-                warnings.push("el ajuste lineal ignora los límites de los parámetros".into());
+                warnings.push(t("el ajuste lineal ignora los límites de los parámetros", "the linear fit ignores the parameter bounds").into());
             }
             let sol = linear::solve(&prob).ok_or(FitError::Failed)?;
             if sol.rank < m {
-                warnings.push(format!(
-                    "la matriz de diseño tiene rango {} < {m}: hay parámetros redundantes o datos insuficientes",
+                warnings.push(tf!(
+                    "la matriz de diseño tiene rango {} < {m}: hay parámetros redundantes o datos insuficientes" => "the design matrix has rank {} < {m}: there are redundant parameters or not enough data",
                     sol.rank
                 ));
             }
@@ -276,7 +277,7 @@ pub fn fit(model: &Model, data: &FitData, opts: &FitOptions) -> Result<FitResult
         FitMethod::Odr => {
             let sx = sx.expect("resuelto arriba");
             if sy.is_none() {
-                warnings.push("ODR sin errores en y: se toma σy = 1, en las mismas unidades que σx".into());
+                warnings.push(t("ODR sin errores en y: se toma σy = 1, en las mismas unidades que σx", "ODR without y errors: σy = 1 is assumed, in the same units as σx").into());
             }
             prob.sw = sy.map_or_else(|| vec![1.0; n], |s| s.iter().map(|s| 1.0 / s).collect());
             let wx: Vec<Option<f64>> = sx.iter().map(|&s| (s > 0.0).then(|| 1.0 / s)).collect();
@@ -316,10 +317,10 @@ pub fn fit(model: &Model, data: &FitData, opts: &FitOptions) -> Result<FitResult
         None => prob.jacobian(&q),
     };
     if !converged {
-        warnings.push(format!("el ajuste no convergió en {iterations} iteraciones: prueba otros valores iniciales u otro método"));
+        warnings.push(tf!("el ajuste no convergió en {iterations} iteraciones: prueba otros valores iniciales u otro método" => "the fit did not converge in {iterations} iterations: try other initial values or another method"));
     }
     if n == m {
-        warnings.push("hay tantos puntos como parámetros: no quedan grados de libertad para estimar errores".into());
+        warnings.push(t("hay tantos puntos como parámetros: no quedan grados de libertad para estimar errores", "there are as many points as parameters: no degrees of freedom are left to estimate errors").into());
     }
 
     Ok(FitResult {

@@ -9,7 +9,7 @@ use super::compile::run;
 const TIMEOUT: Duration = Duration::from_secs(60);
 
 fn as_str(p: &Path) -> Result<&str, RenderError> {
-    p.to_str().ok_or_else(|| RenderError::Io(format!("ruta no válida: {}", p.display())))
+    p.to_str().ok_or_else(|| RenderError::Io(tf!("ruta no válida: {}" => "invalid path: {}", p.display())))
 }
 
 /// Escribe `png` (con extensión) a partir de la primera página de `pdf`.

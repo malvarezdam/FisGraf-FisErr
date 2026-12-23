@@ -2,6 +2,7 @@
 //! arma la [`Scene`] que dibuja el generador LaTeX. La interfaz usa estas
 //! mismas funciones.
 
+use crate::i18n::t;
 use std::collections::HashMap;
 
 use crate::config::{AxisScale, LineStyle, ProjectConfig};
@@ -42,7 +43,7 @@ pub fn compute(project: &ProjectConfig, book: Option<&Workbook>) -> Computed {
         .map(|s| {
             let data = match book {
                 Some(b) => load_series(b, s).map_err(|e| e.to_string()),
-                None => Err("no hay un archivo Excel abierto".to_owned()),
+                None => Err(t("no hay un archivo Excel abierto", "no Excel file is open").to_owned()),
             };
             (s.id, data)
         })
@@ -52,7 +53,7 @@ pub fn compute(project: &ProjectConfig, book: Option<&Workbook>) -> Computed {
     for f in project.fits.iter().filter(|f| f.enabled) {
         for &sid in &f.series_ids {
             let outcome = match series.get(&sid) {
-                None => Err(format!("la serie {sid} no existe")),
+                None => Err(tf!("la serie {sid} no existe" => "series {sid} does not exist")),
                 Some(Err(e)) => Err(e.clone()),
                 Some(Ok(data)) => run_fit(f, data),
             };
@@ -154,7 +155,7 @@ pub fn build_scene(project: &ProjectConfig, computed: &Computed) -> Scene {
 
     for s in &project.series {
         if let Some(Err(e)) = computed.series.get(&s.id) {
-            scene.warnings.push(format!("serie «{}»: {e}", s.label));
+            scene.warnings.push(tf!("serie «{}»: {e}" => "series “{}”: {e}", s.label));
         }
     }
 
@@ -183,7 +184,7 @@ pub fn build_scene(project: &ProjectConfig, computed: &Computed) -> Scene {
                     band: None,
                 });
             }
-            Some(Err(e)) => scene.warnings.push(format!("función de referencia: {e}")),
+            Some(Err(e)) => scene.warnings.push(tf!("función de referencia: {e}" => "reference function: {e}")),
             None => {}
         }
     }
@@ -194,12 +195,12 @@ pub fn build_scene(project: &ProjectConfig, computed: &Computed) -> Scene {
         let out = match &run.outcome {
             Ok(o) => o,
             Err(e) => {
-                scene.warnings.push(format!("ajuste de «{}»: {e}", series.label));
+                scene.warnings.push(tf!("ajuste de «{}»: {e}" => "fit of “{}”: {e}", series.label));
                 continue;
             }
         };
         for w in &out.result.warnings {
-            scene.warnings.push(format!("ajuste de «{}»: {w}", series.label));
+            scene.warnings.push(tf!("ajuste de «{}»: {w}" => "fit of “{}”: {w}", series.label));
         }
         let Some(Ok(data)) = computed.series.get(&run.series_id) else { continue };
         if !series.visible {
@@ -222,12 +223,12 @@ pub fn build_scene(project: &ProjectConfig, computed: &Computed) -> Scene {
                 })
             }
             (Err(e), true) => {
-                scene.warnings.push(format!("banda de «{}»: {e}", series.label));
+                scene.warnings.push(tf!("banda de «{}»: {e}" => "band of “{}”: {e}", series.label));
                 None
             }
             _ => None,
         };
-        let mut label = if cfg.label.trim().is_empty() { "Ajuste".to_owned() } else { cfg.label.clone() };
+        let mut label = if cfg.label.trim().is_empty() { t("Ajuste", "Fit").to_owned() } else { cfg.label.clone() };
         if cfg.series_ids.len() > 1 {
             label = format!("{label} ({})", series.label);
         }
@@ -258,7 +259,7 @@ pub fn build_scene(project: &ProjectConfig, computed: &Computed) -> Scene {
         if cfg.show_in_results_box {
             match &out.uncertainty {
                 Ok(u) => scene.results_box.extend(results_lines(cfg, out, u, comma, &series.label)),
-                Err(e) => scene.warnings.push(format!("incertidumbre de «{}»: {e}", series.label)),
+                Err(e) => scene.warnings.push(tf!("incertidumbre de «{}»: {e}" => "uncertainty of “{}”: {e}", series.label)),
             }
         }
     }
@@ -371,7 +372,7 @@ fn results_lines(cfg: &crate::config::FitConfig, out: &FitOutcome, u: &Uncertain
     if items.adj_r_squared
         && let Some(r) = g.adj_r_squared
     {
-        lines.push(format!("$R^2_{{\\mathrm{{aj}}}} = {}$", r2_latex(r, comma)));
+        lines.push(tf!("$R^2_{{\\mathrm{{aj}}}} = {}$" => "$R^2_{{\\mathrm{{adj}}}} = {}$", r2_latex(r, comma)));
     }
     if items.chi2 {
         lines.push(format!("$\\chi^2 = {}$", sig3(g.chi2, comma)));

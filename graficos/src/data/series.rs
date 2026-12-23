@@ -1,5 +1,6 @@
 //! Construye los datos numéricos de una serie a partir de su configuración.
 
+use crate::i18n::t;
 use crate::config::{ErrorSpec, SeriesConfig};
 
 use super::DataError;
@@ -57,7 +58,7 @@ pub fn load_series(book: &Workbook, cfg: &SeriesConfig) -> Result<SeriesData, Da
     let y = book.read_vector(&y_range).map_err(ctx)?;
     if x.len() != y.len() {
         return Err(ctx(DataError::LengthMismatch {
-            what: "x e y".into(),
+            what: t("x e y", "x and y").into(),
             a: x.len(),
             b: y.len(),
         }));
@@ -103,7 +104,7 @@ pub fn load_series(book: &Workbook, cfg: &SeriesConfig) -> Result<SeriesData, Da
 
 fn parse_range(text: &str, axis: Axis) -> Result<CellRange, DataError> {
     text.parse().map_err(|source| DataError::BadRange {
-        what: format!("rango de {}", axis.name()),
+        what: tf!("rango de {}" => "{} range", axis.name()),
         source,
     })
 }
@@ -128,18 +129,18 @@ fn resolve_errors(
 
     let errs = match spec {
         ErrorSpec::None => return Ok(None),
-        ErrorSpec::Constant(c) => vec![Some(check(*c, "error constante")?); values.len()],
+        ErrorSpec::Constant(c) => vec![Some(check(*c, t("error constante", "constant error"))?); values.len()],
         ErrorSpec::Percent(p) => {
-            let p = check(*p, "porcentaje")?;
+            let p = check(*p, t("porcentaje", "percentage"))?;
             values.iter().map(|v| v.map(|v| v.abs() * p / 100.0)).collect()
         }
         ErrorSpec::Resolution(r) => {
-            let sigma = check(*r, "resolución")? / (2.0 * 3f64.sqrt());
+            let sigma = check(*r, t("resolución", "resolution"))? / (2.0 * 3f64.sqrt());
             vec![Some(sigma); values.len()]
         }
         ErrorSpec::Range(text) => {
             let range: CellRange = text.parse().map_err(|source| DataError::BadRange {
-                what: format!("rango de errores de {}", axis.name()),
+                what: tf!("rango de errores de {}" => "{} error range", axis.name()),
                 source,
             })?;
             let mut errs = book.read_vector(&range)?;
@@ -149,7 +150,7 @@ fn resolve_errors(
             }
             if errs.len() != values.len() {
                 return Err(DataError::LengthMismatch {
-                    what: format!("{} y su error", axis.name()),
+                    what: tf!("{} y su error" => "{} and its error", axis.name()),
                     a: values.len(),
                     b: errs.len(),
                 });

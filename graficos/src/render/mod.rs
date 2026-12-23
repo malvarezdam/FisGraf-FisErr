@@ -17,11 +17,11 @@ pub use scene::Scene;
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum RenderError {
-    #[error("no se encontró «{0}». Instala MiKTeX (https://miktex.org) o TeX Live y reinicia FisGraf")]
+    #[error("{}", tf!("no se encontró «{}». Instala MiKTeX (https://miktex.org) o TeX Live y reinicia FisGraf" => "“{}” was not found. Install MiKTeX (https://miktex.org) or TeX Live and restart FisGraf", .0))]
     MissingProgram(String),
 
     #[error("{}{message}{}{}",
-        line.map_or(String::new(), |l| format!("error de LaTeX en la línea {l}: ")),
+        line.map_or(String::new(), |l| tf!("error de LaTeX en la línea {l}: " => "LaTeX error on line {l}: ")),
         source_line.as_ref().map_or(String::new(), |s| format!("\n  → {s}")),
         if context.is_empty() { String::new() } else { format!("\n{context}") })]
     Latex {
@@ -32,12 +32,12 @@ pub enum RenderError {
         context: String,
     },
 
-    #[error("{program} no terminó en {seconds} s (¿MiKTeX está esperando instalar un paquete?)")]
+    #[error("{}", tf!("{program} no terminó en {seconds} s (¿MiKTeX está esperando instalar un paquete?)" => "{program} did not finish in {seconds} s (is MiKTeX waiting to install a package?)"))]
     Timeout { program: String, seconds: u64 },
 
-    #[error("no se pudo convertir el PDF a {0}")]
+    #[error("{}", tf!("no se pudo convertir el PDF a {}" => "could not convert the PDF to {}", .0))]
     Conversion(String),
 
-    #[error("error de archivos: {0}")]
+    #[error("{}", tf!("error de archivos: {}" => "file error: {}", .0))]
     Io(String),
 }

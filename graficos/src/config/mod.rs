@@ -12,6 +12,7 @@ pub mod reference;
 pub mod series;
 pub mod style;
 
+use crate::i18n::t;
 use std::path::{Path, PathBuf};
 
 use anyhow::Context;
@@ -74,12 +75,13 @@ impl Default for ProjectConfig {
 
 impl ProjectConfig {
     pub fn from_json(json: &str) -> anyhow::Result<Self> {
-        let config: Self = serde_json::from_str(json).context("el archivo de proyecto no es válido")?;
+        let config: Self = serde_json::from_str(json).context(t("el archivo de proyecto no es válido", "the project file is not valid"))?;
         if config.format_version > FORMAT_VERSION {
             anyhow::bail!(
-                "el proyecto usa el formato v{}, pero este programa solo entiende hasta v{}",
-                config.format_version,
-                FORMAT_VERSION
+                "{}",
+                tf!("el proyecto usa el formato v{}, pero este programa solo entiende hasta v{}" => "the project uses format v{}, but this program only understands up to v{}",
+                    config.format_version,
+                    FORMAT_VERSION)
             );
         }
         Ok(config)
@@ -92,7 +94,7 @@ impl ProjectConfig {
     /// Carga un proyecto. La ruta relativa del Excel se resuelve respecto al proyecto.
     pub fn load(path: &Path) -> anyhow::Result<Self> {
         let json = std::fs::read_to_string(path)
-            .with_context(|| format!("no se pudo leer {}", path.display()))?;
+            .with_context(|| tf!("no se pudo leer {}" => "could not read {}", path.display()))?;
         let mut config = Self::from_json(&json)?;
         if let (Some(excel), Some(dir)) = (&config.excel_path, path.parent())
             && excel.is_relative()
@@ -113,7 +115,7 @@ impl ProjectConfig {
             config.excel_path = Some(relative);
         }
         std::fs::write(path, config.to_json()?)
-            .with_context(|| format!("no se pudo escribir {}", path.display()))
+            .with_context(|| tf!("no se pudo escribir {}" => "could not write {}", path.display()))
     }
 
     /// Siguiente identificador libre, común a series, ajustes y referencias.
@@ -131,7 +133,7 @@ impl ProjectConfig {
         let n = self.series.len();
         self.series.push(SeriesConfig {
             id,
-            label: format!("Serie {}", n + 1),
+            label: tf!("Serie {}" => "Series {}", n + 1),
             color: Rgb::palette(n),
             ..Default::default()
         });

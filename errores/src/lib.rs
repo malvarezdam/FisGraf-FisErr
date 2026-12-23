@@ -8,6 +8,8 @@
 
 pub mod examples;
 
+use fisgraf::i18n::t;
+use fisgraf::tf;
 use std::path::{Path, PathBuf};
 
 use egui::{Key, KeyboardShortcut, Modifiers, RichText, Ui};
@@ -111,9 +113,9 @@ impl FisErrApp {
                 self.selected = f.calculations.first().map(|c| c.id);
                 self.file = f;
                 self.path = Some(path.to_owned());
-                self.message = Some((false, format!("Abierto {}", path.display())));
+                self.message = Some((false, tf!("Abierto {}" => "Opened {}", path.display())));
             }
-            Err(e) => self.message = Some((true, format!("No se pudo abrir {}: {e:#}", path.display()))),
+            Err(e) => self.message = Some((true, tf!("No se pudo abrir {}: {e:#}" => "Could not open {}: {e:#}", path.display()))),
         }
     }
 
@@ -122,11 +124,11 @@ impl FisErrApp {
             Ok(()) => {
                 self.saved = self.file.clone();
                 self.path = Some(path.to_owned());
-                self.message = Some((false, format!("Guardado {}", path.display())));
+                self.message = Some((false, tf!("Guardado {}" => "Saved {}", path.display())));
                 true
             }
             Err(e) => {
-                self.message = Some((true, format!("No se pudo guardar: {e:#}")));
+                self.message = Some((true, tf!("No se pudo guardar: {e:#}" => "Could not save: {e:#}")));
                 false
             }
         }
@@ -136,7 +138,7 @@ impl FisErrApp {
         if let Some(p) = self.path.clone() {
             return self.save_to(&p);
         }
-        let Some(mut p) = rfd::FileDialog::new().add_filter("Cálculos de FisErr", &["json"]).set_file_name(format!("errores.{FILE_EXTENSION}")).save_file()
+        let Some(mut p) = rfd::FileDialog::new().add_filter(t("Cálculos de FisErr", "FisErr calculations"), &["json"]).set_file_name(format!("errores.{FILE_EXTENSION}")).save_file()
         else {
             return false;
         };
@@ -152,7 +154,7 @@ impl FisErrApp {
                 *self = Self { started: true, ..Self::default() };
             }
             Pending::Open => {
-                if let Some(p) = rfd::FileDialog::new().add_filter("Cálculos de FisErr", &["json"]).pick_file() {
+                if let Some(p) = rfd::FileDialog::new().add_filter(t("Cálculos de FisErr", "FisErr calculations"), &["json"]).pick_file() {
                     self.open_path(&p);
                 }
             }
@@ -166,38 +168,39 @@ impl FisErrApp {
 
     fn menu(&mut self, ui: &mut Ui) {
         egui::MenuBar::new().ui(ui, |ui| {
-            ui.menu_button("Archivo", |ui| {
-                if ui.button("Nuevo            Ctrl+N").clicked() {
+            ui.menu_button(t("Archivo", "File"), |ui| {
+                if ui.button(t("Nuevo            Ctrl+N", "New               Ctrl+N")).clicked() {
                     self.request(Pending::New);
                     ui.close();
                 }
-                if ui.button("Abrir…           Ctrl+O").clicked() {
+                if ui.button(t("Abrir…           Ctrl+O", "Open…            Ctrl+O")).clicked() {
                     self.request(Pending::Open);
                     ui.close();
                 }
-                if ui.button("Guardar          Ctrl+S").clicked() {
+                if ui.button(t("Guardar          Ctrl+S", "Save               Ctrl+S")).clicked() {
                     self.save();
                     ui.close();
                 }
                 ui.separator();
-                if ui.button("Salir").clicked() {
+                if ui.button(t("Salir", "Exit")).clicked() {
                     ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
                     ui.close();
                 }
             });
-            ui.menu_button("Ejemplos", |ui| {
+            ui.menu_button(t("Ejemplos", "Examples"), |ui| {
                 for (name, make) in examples::ALL {
-                    if ui.button(name).clicked() {
+                    if ui.button(name.get()).clicked() {
                         self.add(make());
                         ui.close();
                     }
                 }
             });
-            ui.menu_button("Ver", |ui| {
-                ui.checkbox(&mut self.file.decimal_comma, "Coma decimal (9,80)");
+            ui.menu_button(t("Ver", "View"), |ui| {
+                ui.checkbox(&mut self.file.decimal_comma, t("Coma decimal (9,80)", "Decimal comma (9,80)"));
             });
-            ui.menu_button("Ayuda", |ui| {
-                if ui.button("Acerca de FisErr…").clicked() {
+            fisgraf::i18n::menu(ui);
+            ui.menu_button(t("Ayuda", "Help"), |ui| {
+                if ui.button(t("Acerca de FisErr…", "About FisErr…")).clicked() {
                     self.show_about = true;
                     ui.close();
                 }
@@ -206,18 +209,18 @@ impl FisErrApp {
     }
 
     fn list(&mut self, ui: &mut Ui) {
-        ui.heading("Cálculos");
+        ui.heading(t("Cálculos", "Calculations"));
         ui.horizontal(|ui| {
-            if ui.button("+ Nuevo").clicked() {
+            if ui.button(t("+ Nuevo", "+ New")).clicked() {
                 self.add(PropagationConfig { name: "f".into(), ..Default::default() });
             }
             if let Some(id) = self.selected {
-                if ui.button("Duplicar").clicked()
+                if ui.button(t("Duplicar", "Duplicate")).clicked()
                     && let Some(c) = self.file.calculations.iter().find(|c| c.id == id).cloned()
                 {
                     self.add(c);
                 }
-                if ui.button("Eliminar").clicked() {
+                if ui.button(t("Eliminar", "Delete")).clicked() {
                     self.file.calculations.retain(|c| c.id != id);
                     self.selected = self.file.calculations.first().map(|c| c.id);
                 }
@@ -225,7 +228,7 @@ impl FisErrApp {
         });
         ui.separator();
         if self.file.calculations.is_empty() {
-            ui.label("Crea un cálculo con «+ Nuevo» o abre uno en el menú Ejemplos.");
+            ui.label(t("Crea un cálculo con «+ Nuevo» o abre uno en el menú Ejemplos.", "Create a calculation with “+ New” or open one from the Examples menu."));
         }
         for c in &self.file.calculations {
             let text = format!("{} = {}", c.name, if c.expression.is_empty() { "…" } else { &c.expression });
@@ -239,15 +242,15 @@ impl FisErrApp {
         let Some(action) = self.pending else { return };
         let mut choice = 0;
         egui::Modal::new(egui::Id::unique("fiserr_confirmar")).show(ui.ctx(), |ui| {
-            ui.heading("Hay cambios sin guardar");
+            ui.heading(t("Hay cambios sin guardar", "There are unsaved changes"));
             ui.horizontal(|ui| {
-                if ui.button("Guardar").clicked() {
+                if ui.button(t("Guardar", "Save")).clicked() {
                     choice = 1;
                 }
-                if ui.button("No guardar").clicked() {
+                if ui.button(t("No guardar", "Don't save")).clicked() {
                     choice = 2;
                 }
-                if ui.button("Cancelar").clicked() {
+                if ui.button(t("Cancelar", "Cancel")).clicked() {
                     choice = 3;
                 }
             });
@@ -299,13 +302,13 @@ impl FisErrApp {
                 ui.weak(m);
             }
             None => {
-                ui.weak("Ecuación con variables medidas (con su σ) y constantes → valor final con su error.");
+                ui.weak(t("Ecuación con variables medidas (con su σ) y constantes → valor final con su error.", "Equation with measured variables (with their σ) and constants → final value with its error."));
             }
         });
         egui::Panel::left("lista").resizable(true).default_size(260.0).show(ui, |ui| self.list(ui));
         egui::CentralPanel::default_margins().show(ui, |ui| {
             egui::ScrollArea::both().auto_shrink(false).show(ui, |ui| {
-                ui.label(RichText::new("Propagación de errores").heading());
+                ui.label(RichText::new(t("Propagación de errores", "Error propagation")).heading());
                 let comma = self.file.decimal_comma;
                 let Some(id) = self.selected else { return };
                 let Some(cfg) = self.file.calculations.iter_mut().find(|c| c.id == id) else { return };
@@ -313,7 +316,7 @@ impl FisErrApp {
             });
         });
         self.confirm_modal(ui);
-        fisgraf::gui::about::show(ui, &mut self.show_about, "FisErr", "Calculadora de propagación de errores.");
+        fisgraf::gui::about::show(ui, &mut self.show_about, "FisErr", t("Calculadora de propagación de errores.", "Error propagation calculator."));
 
         if ctx.input(|i| i.viewport().close_requested()) && self.is_dirty() && !self.close_confirmed {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
@@ -322,7 +325,7 @@ impl FisErrApp {
         if self.close_confirmed {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
-        let name = self.path.as_ref().and_then(|p| p.file_name()).map_or("Sin título".into(), |n| n.to_string_lossy().into_owned());
+        let name = self.path.as_ref().and_then(|p| p.file_name()).map_or(t("Sin título", "Untitled").into(), |n| n.to_string_lossy().into_owned());
         let title = format!("{}{name} — FisErr", if self.is_dirty() { "● " } else { "" });
         if title != self.title {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));

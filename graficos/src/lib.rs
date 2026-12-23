@@ -2,6 +2,8 @@
 //! FisGraf: gráficos de datos de física con ajuste de modelos, incertidumbres
 //! y salida en LaTeX (pgfplots).
 
+#[macro_use]
+pub mod i18n;
 pub mod config;
 pub mod data;
 pub mod fit;

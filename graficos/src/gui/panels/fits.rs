@@ -1,6 +1,7 @@
 //! Pestaña Ajustes: líneas de tendencia con modelo teórico, parámetros,
 //! método de ajuste y de incertidumbre.
 
+use crate::i18n::t;
 use egui::{RichText, Ui};
 
 use crate::config::{FitConfig, ModelConfig, ParameterConfig, UncertaintyMethod};
@@ -33,7 +34,7 @@ impl FisGrafApp {
         self.project.fits.push(FitConfig {
             id,
             series_ids: series.into_iter().collect(),
-            label: "Ajuste".into(),
+            label: t("Ajuste", "Fit").into(),
             ..Default::default()
         });
         self.selected_fit = Some(id);
@@ -51,7 +52,7 @@ impl FisGrafApp {
         let new_id = self.project.next_id();
         let mut copy = self.project.fits[pos].clone();
         copy.id = new_id;
-        copy.label = format!("{} (copia)", copy.label);
+        copy.label = tf!("{} (copia)" => "{} (copy)", copy.label);
         self.project.fits.insert(pos + 1, copy);
         self.selected_fit = Some(new_id);
     }
@@ -69,9 +70,9 @@ impl FisGrafApp {
                 match &r.outcome {
                     Ok(o) => {
                         let mut s = if o.result.converged {
-                            format!("convergió en {} iteraciones", o.result.iterations)
+                            tf!("convergió en {} iteraciones" => "converged in {} iterations", o.result.iterations)
                         } else {
-                            "no convergió".to_owned()
+                            t("no convergió", "did not converge").to_owned()
                         };
                         if let Some(c) = o.result.reduced_chi2() {
                             let c = format!("{c:.3}");
@@ -80,7 +81,7 @@ impl FisGrafApp {
                         let mut warnings = o.result.warnings.clone();
                         match &o.uncertainty {
                             Ok(u) => warnings.extend(u.warnings.iter().cloned()),
-                            Err(e) => warnings.push(format!("incertidumbre: {e}")),
+                            Err(e) => warnings.push(tf!("incertidumbre: {e}" => "uncertainty: {e}")),
                         }
                         (series, if o.result.converged { Ok(s) } else { Err(s) }, warnings)
                     }
@@ -94,29 +95,29 @@ impl FisGrafApp {
         if self.selected_fit.is_none_or(|id| !self.project.fits.iter().any(|f| f.id == id)) {
             self.selected_fit = self.project.fits.first().map(|f| f.id);
         }
-        ui.heading("Líneas de tendencia");
-        ui.weak("Ajusta una ecuación teórica a una o varias series y calcula el error de cada parámetro.");
+        ui.heading(t("Líneas de tendencia", "Trend lines"));
+        ui.weak(t("Ajusta una ecuación teórica a una o varias series y calcula el error de cada parámetro.", "Fits a theoretical equation to one or more series and calculates the error of each parameter."));
         let sel = self.selected_fit.filter(|id| self.project.fits.iter().any(|f| f.id == *id));
         ui.horizontal(|ui| {
-            if ui.button("+ Nuevo ajuste").clicked() {
+            if ui.button(t("+ Nuevo ajuste", "+ New fit")).clicked() {
                 self.add_fit();
             }
             if let Some(id) = sel {
-                if ui.button("Duplicar").clicked() {
+                if ui.button(t("Duplicar", "Duplicate")).clicked() {
                     self.duplicate_fit(id);
                 }
-                if ui.button("Eliminar").clicked() {
+                if ui.button(t("Eliminar", "Delete")).clicked() {
                     self.remove_fit(id);
                 }
             }
         });
         if self.project.fits.is_empty() {
-            ui.label("No hay ajustes todavía.");
+            ui.label(t("No hay ajustes todavía.", "There are no fits yet."));
             return;
         }
         for f in &mut self.project.fits {
             ui.horizontal(|ui| {
-                ui.checkbox(&mut f.enabled, "").on_hover_text("Activo");
+                ui.checkbox(&mut f.enabled, "").on_hover_text(t("Activo", "Active"));
                 let text = format!("{}  ·  {}", latex_to_plain(&f.label), f.model.expression);
                 if ui.selectable_label(sel == Some(f.id), text).clicked() {
                     self.selected_fit = Some(f.id);
@@ -135,9 +136,9 @@ impl FisGrafApp {
         fit_editor(ui, f, &series, comma, box_visible);
 
         ui.separator();
-        ui.strong("Resultado");
+        ui.strong(t("Resultado", "Result"));
         if status.is_empty() {
-            ui.weak("Sin calcular (¿tiene series asignadas y activas?).");
+            ui.weak(t("Sin calcular (¿tiene series asignadas y activas?).", "Not calculated (does it have assigned and active series?)."));
         }
         for (name, st, warnings) in status {
             match st {
@@ -154,16 +155,16 @@ impl FisGrafApp {
 fn fit_editor(ui: &mut Ui, f: &mut FitConfig, series: &[(u32, String, crate::config::Rgb)], comma: bool, box_visible: bool) {
     let id = f.id;
     egui::Grid::new(("ajuste", id)).num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
-        ui.label("Leyenda (LaTeX)");
+        ui.label(t("Leyenda (LaTeX)", "Legend (LaTeX)"));
         ui.vertical(|ui| {
             ui.add(egui::TextEdit::singleline(&mut f.label).desired_width(240.0));
-            ui.checkbox(&mut f.show_in_legend, "En la leyenda");
+            ui.checkbox(&mut f.show_in_legend, t("En la leyenda", "In the legend"));
         });
         ui.end_row();
-        ui.label("Aplicar a");
+        ui.label(t("Aplicar a", "Apply to"));
         ui.vertical(|ui| {
             if series.is_empty() {
-                ui.weak("Primero crea una serie.");
+                ui.weak(t("Primero crea una serie.", "Create a series first."));
             }
             for (sid, name, _) in series {
                 let mut on = f.series_ids.contains(sid);
@@ -180,22 +181,22 @@ fn fit_editor(ui: &mut Ui, f: &mut FitConfig, series: &[(u32, String, crate::con
     });
 
     ui.add_space(6.0);
-    ui.strong("Modelo teórico");
+    ui.strong(t("Modelo teórico", "Theoretical model"));
     egui::Grid::new(("modelo", id)).num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
-        ui.label("Ecuación");
+        ui.label(t("Ecuación", "Equation"));
         ui.add(
             egui::TextEdit::singleline(&mut f.model.expression)
                 .font(egui::TextStyle::Monospace)
                 .hint_text("2*pi*sqrt(L/g)")
                 .desired_width(260.0),
         )
-        .on_hover_text("Operadores + - * / ^, funciones sin cos tan exp ln log10 sqrt abs…, constantes pi y e");
+        .on_hover_text(t("Operadores + - * / ^, funciones sin cos tan exp ln log10 sqrt abs…, constantes pi y e", "Operators + - * / ^, functions sin cos tan exp ln log10 sqrt abs…, constants pi and e"));
         ui.end_row();
-        ui.label("Variable medida");
+        ui.label(t("Variable medida", "Measured variable"));
         ui.add(egui::TextEdit::singleline(&mut f.model.variable).desired_width(80.0));
         ui.end_row();
-        ui.label("LaTeX propio");
-        ui.add(egui::TextEdit::singleline(&mut f.model.latex_override).hint_text("vacío = automático").desired_width(260.0));
+        ui.label(t("LaTeX propio", "Custom LaTeX"));
+        ui.add(egui::TextEdit::singleline(&mut f.model.latex_override).hint_text(t("vacío = automático", "empty = automatic")).desired_width(260.0));
         ui.end_row();
     });
 
@@ -206,8 +207,8 @@ fn fit_editor(ui: &mut Ui, f: &mut FitConfig, series: &[(u32, String, crate::con
     match &missing {
         Ok(found) if found.iter().map(String::as_str).ne(names.iter().copied()) => {
             ui.horizontal_wrapped(|ui| {
-                ui.colored_label(WARN_COLOR, format!("Parámetros en la ecuación: {}", found.join(", ")));
-                if ui.button("Actualizar parámetros").clicked() {
+                ui.colored_label(WARN_COLOR, tf!("Parámetros en la ecuación: {}" => "Parameters in the equation: {}", found.join(", ")));
+                if ui.button(t("Actualizar parámetros", "Update parameters")).clicked() {
                     let _ = sync_parameters(&mut f.model);
                 }
             });
@@ -225,12 +226,12 @@ fn fit_editor(ui: &mut Ui, f: &mut FitConfig, series: &[(u32, String, crate::con
             let latex = if f.model.latex_override.trim().is_empty() { model.to_latex(&opts) } else { f.model.latex_override.clone() };
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(format!("f = {}", latex_to_plain(&latex))).size(15.0));
-                if ui.small_button("Copiar LaTeX").clicked() {
+                if ui.small_button(t("Copiar LaTeX", "Copy LaTeX")).clicked() {
                     ui.ctx().copy_text(latex.clone());
                 }
             });
             if model.is_linear() {
-                ui.weak("Lineal en los parámetros: «Automático» usará mínimos cuadrados lineales.");
+                ui.weak(t("Lineal en los parámetros: «Automático» usará mínimos cuadrados lineales.", "Linear in the parameters: “Automatic” will use linear least squares."));
             }
         }
         Err(e) => {
@@ -241,17 +242,17 @@ fn fit_editor(ui: &mut Ui, f: &mut FitConfig, series: &[(u32, String, crate::con
     if !f.model.parameters.is_empty() {
         ui.add_space(4.0);
         egui::Grid::new(("parametros", id)).striped(true).spacing([8.0, 4.0]).show(ui, |ui| {
-            for h in ["Parámetro", "Inicial", "Fijo", "Límites", "Símbolo LaTeX", "Unidad (siunitx)"] {
+            for h in [t("Parámetro", "Parameter"), t("Inicial", "Initial"), t("Fijo", "Fixed"), t("Límites", "Limits"), t("Símbolo LaTeX", "LaTeX symbol"), t("Unidad (siunitx)", "Unit (siunitx)")] {
                 ui.strong(h);
             }
             ui.end_row();
             for p in &mut f.model.parameters {
                 ui.monospace(&p.name);
                 number(ui, &mut p.initial);
-                ui.checkbox(&mut p.fixed, "").on_hover_text("No se ajusta: queda en el valor inicial");
+                ui.checkbox(&mut p.fixed, "").on_hover_text(t("No se ajusta: queda en el valor inicial", "Not fitted: stays at the initial value"));
                 ui.vertical(|ui| {
-                    ui.horizontal(|ui| optional_number(ui, "mín", &mut p.lower, p.initial - p.initial.abs().max(1.0)));
-                    ui.horizontal(|ui| optional_number(ui, "máx", &mut p.upper, p.initial + p.initial.abs().max(1.0)));
+                    ui.horizontal(|ui| optional_number(ui, t("mín", "min"), &mut p.lower, p.initial - p.initial.abs().max(1.0)));
+                    ui.horizontal(|ui| optional_number(ui, t("máx", "max"), &mut p.upper, p.initial + p.initial.abs().max(1.0)));
                 });
                 ui.add(egui::TextEdit::singleline(&mut p.latex).hint_text(crate::model::symbol_latex(&p.name)).desired_width(90.0));
                 ui.add(egui::TextEdit::singleline(&mut p.unit).hint_text("m/s^2").desired_width(70.0));
@@ -261,43 +262,43 @@ fn fit_editor(ui: &mut Ui, f: &mut FitConfig, series: &[(u32, String, crate::con
     }
 
     ui.add_space(6.0);
-    ui.strong("Método de ajuste");
-    combo(ui, (id, "metodo"), "Método de ajuste", &mut f.method, &FIT_METHODS);
+    ui.strong(t("Método de ajuste", "Fitting method"));
+    combo(ui, (id, "metodo"), t("Método de ajuste", "Fitting method"), &mut f.method, &FIT_METHODS);
     ui.weak(fit_method_help(f.method));
-    egui::CollapsingHeader::new("Opciones avanzadas").id_salt(("avanzadas", id)).show(ui, |ui| {
+    egui::CollapsingHeader::new(t("Opciones avanzadas", "Advanced options")).id_salt(("avanzadas", id)).show(ui, |ui| {
         ui.horizontal(|ui| {
-            ui.label("Iteraciones máximas");
+            ui.label(t("Iteraciones máximas", "Maximum iterations"));
             ui.add(egui::DragValue::new(&mut f.settings.max_iterations).range(1..=100_000));
         });
         ui.horizontal(|ui| {
-            ui.label("Tolerancia");
+            ui.label(t("Tolerancia", "Tolerance"));
             ui.add(egui::DragValue::new(&mut f.settings.tolerance).speed(1e-12).range(1e-16..=1e-2).custom_formatter(|v, _| format!("{v:.0e}")));
         });
-        ui.checkbox(&mut f.settings.use_weights, "Usar pesos 1/σ² (si hay errores)");
+        ui.checkbox(&mut f.settings.use_weights, t("Usar pesos 1/σ² (si hay errores)", "Use weights 1/σ² (if there are errors)"));
     });
 
     ui.add_space(6.0);
-    ui.strong("Incertidumbre de los parámetros");
+    ui.strong(t("Incertidumbre de los parámetros", "Parameter uncertainty"));
     let u = &mut f.uncertainty;
-    combo(ui, (id, "incert"), "Método de incertidumbre", &mut u.method, &UNCERTAINTY_METHODS);
+    combo(ui, (id, "incert"), t("Método de incertidumbre", "Uncertainty method"), &mut u.method, &UNCERTAINTY_METHODS);
     ui.weak(uncertainty_help(u.method));
     egui::Grid::new(("incertidumbre", id)).num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
-        ui.label("Covarianza");
-        combo(ui, (id, "cov"), "Covarianza", &mut u.covariance_mode, &COVARIANCE_MODES);
+        ui.label(t("Covarianza", "Covariance"));
+        combo(ui, (id, "cov"), t("Covarianza", "Covariance"), &mut u.covariance_mode, &COVARIANCE_MODES);
         ui.end_row();
         if u.method == UncertaintyMethod::Bootstrap {
-            ui.label("Re-muestreo");
-            combo(ui, (id, "boot"), "Tipo de bootstrap", &mut u.bootstrap_kind, &BOOTSTRAP_KINDS);
+            ui.label(t("Re-muestreo", "Resampling"));
+            combo(ui, (id, "boot"), t("Tipo de bootstrap", "Bootstrap type"), &mut u.bootstrap_kind, &BOOTSTRAP_KINDS);
             ui.end_row();
         }
         if matches!(u.method, UncertaintyMethod::Bootstrap | UncertaintyMethod::MonteCarlo) {
-            ui.label("Muestras");
+            ui.label(t("Muestras", "Samples"));
             ui.add(egui::DragValue::new(&mut u.samples).range(10..=100_000).speed(10));
             ui.end_row();
-            ui.label("Semilla");
+            ui.label(t("Semilla", "Seed"));
             ui.horizontal(|ui| {
                 let mut fixed = u.seed.is_some();
-                if ui.checkbox(&mut fixed, "fija (reproducible)").changed() {
+                if ui.checkbox(&mut fixed, t("fija (reproducible)", "fixed (reproducible)")).changed() {
                     u.seed = fixed.then_some(42);
                 }
                 if let Some(s) = &mut u.seed {
@@ -306,7 +307,7 @@ fn fit_editor(ui: &mut Ui, f: &mut FitConfig, series: &[(u32, String, crate::con
             });
             ui.end_row();
         }
-        ui.label("Nivel de confianza");
+        ui.label(t("Nivel de confianza", "Confidence level"));
         let mut pct = u.confidence_level * 100.0;
         if ui.add(egui::Slider::new(&mut pct, 50.0..=99.9).suffix(" %").fixed_decimals(1)).changed() {
             u.confidence_level = pct / 100.0;
@@ -315,59 +316,59 @@ fn fit_editor(ui: &mut Ui, f: &mut FitConfig, series: &[(u32, String, crate::con
     });
 
     ui.add_space(6.0);
-    ui.strong("Curva en el gráfico");
+    ui.strong(t("Curva en el gráfico", "Curve in the plot"));
     let inherit = f.series_ids.first().and_then(|sid| series.iter().find(|s| s.0 == *sid)).map(|s| s.2);
     line_style_edit(ui, (id, "linea"), &mut f.line, Some(inherit.unwrap_or(crate::config::Rgb::BLACK)));
     ui.horizontal(|ui| {
-        ui.checkbox(&mut f.show_band, "Banda de confianza");
+        ui.checkbox(&mut f.show_band, t("Banda de confianza", "Confidence band"));
         if f.show_band {
-            ui.add(egui::Slider::new(&mut f.band_opacity, 0.05..=0.8).text("opacidad"));
+            ui.add(egui::Slider::new(&mut f.band_opacity, 0.05..=0.8).text(t("opacidad", "opacity")));
         }
     });
     ui.horizontal(|ui| {
         let mut manual = f.domain.is_some();
-        if ui.checkbox(&mut manual, "Dominio manual").on_hover_text("Por defecto la curva cubre el rango de la serie").changed() {
+        if ui.checkbox(&mut manual, t("Dominio manual", "Manual domain")).on_hover_text(t("Por defecto la curva cubre el rango de la serie", "By default the curve covers the range of the series")).changed() {
             f.domain = manual.then_some((0.0, 1.0));
         }
         if let Some((a, b)) = &mut f.domain {
             number(ui, a);
-            ui.label("a");
+            ui.label(t("a", "to"));
             number(ui, b);
         }
     });
     ui.horizontal(|ui| {
-        ui.label("Puntos de la curva");
+        ui.label(t("Puntos de la curva", "Curve points"));
         ui.add(egui::DragValue::new(&mut f.samples).range(2..=5000));
     });
-    ui.checkbox(&mut f.legend_r2, "Agregar R² a la leyenda");
+    ui.checkbox(&mut f.legend_r2, t("Agregar R² a la leyenda", "Add R² to the legend"));
 
     ui.add_space(6.0);
-    ui.strong("Cuadro de resultados del gráfico");
-    ui.checkbox(&mut f.show_in_results_box, "Incluir este ajuste en el cuadro");
+    ui.strong(t("Cuadro de resultados del gráfico", "Results box in the plot"));
+    ui.checkbox(&mut f.show_in_results_box, t("Incluir este ajuste en el cuadro", "Include this fit in the box"));
     if f.show_in_results_box {
         let r = &mut f.results;
         ui.indent(("cuadro", id), |ui| {
             ui.horizontal(|ui| {
-                ui.checkbox(&mut r.equation, "Ecuación con los valores ajustados");
+                ui.checkbox(&mut r.equation, t("Ecuación con los valores ajustados", "Equation with the fitted values"));
                 if r.equation {
-                    ui.label("lado izquierdo");
+                    ui.label(t("lado izquierdo", "left-hand side"));
                     ui.add(egui::TextEdit::singleline(&mut r.equation_lhs).hint_text("y").desired_width(60.0));
                 }
             });
-            ui.checkbox(&mut r.parameters, "Parámetros con su error");
+            ui.checkbox(&mut r.parameters, t("Parámetros con su error", "Parameters with their error"));
             ui.horizontal_wrapped(|ui| {
                 ui.checkbox(&mut r.r_squared, "R²");
-                ui.checkbox(&mut r.adj_r_squared, "R² ajustado");
-                ui.checkbox(&mut r.chi2_red, "χ²_red").on_hover_text("Solo si la serie tiene errores");
+                ui.checkbox(&mut r.adj_r_squared, t("R² ajustado", "Adjusted R²"));
+                ui.checkbox(&mut r.chi2_red, "χ²_red").on_hover_text(t("Solo si la serie tiene errores", "Only if the series has errors"));
                 ui.checkbox(&mut r.chi2, "χ²");
-                ui.checkbox(&mut r.p_value, "p-valor");
-                ui.checkbox(&mut r.residual_std, "s (residuos)");
-                ui.checkbox(&mut r.points, "n y ν");
-                ui.checkbox(&mut r.title, "Título");
+                ui.checkbox(&mut r.p_value, t("p-valor", "p-value"));
+                ui.checkbox(&mut r.residual_std, t("s (residuos)", "s (residuals)"));
+                ui.checkbox(&mut r.points, t("n y ν", "n and ν"));
+                ui.checkbox(&mut r.title, t("Título", "Title"));
             });
         });
         if !box_visible {
-            ui.colored_label(WARN_COLOR, "El cuadro está oculto: actívalo en Estilo → Cuadro de resultados.");
+            ui.colored_label(WARN_COLOR, t("El cuadro está oculto: actívalo en Estilo → Cuadro de resultados.", "The box is hidden: turn it on in Style → Results box."));
         }
     }
 }

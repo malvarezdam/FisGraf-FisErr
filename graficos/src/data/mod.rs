@@ -4,6 +4,7 @@ pub mod excel;
 pub mod range;
 pub mod series;
 
+use crate::i18n::t;
 use std::path::PathBuf;
 
 pub use excel::{Workbook, parse_number};
@@ -12,10 +13,10 @@ pub use series::{SeriesData, load_series};
 
 #[derive(Debug, thiserror::Error)]
 pub enum DataError {
-    #[error("no se pudo abrir {}: {reason}", path.display())]
+    #[error("{}", tf!("no se pudo abrir {}: {reason}" => "could not open {}: {reason}", path.display()))]
     Open { path: PathBuf, reason: String },
 
-    #[error("no existe la hoja «{name}» (hojas disponibles: {available})")]
+    #[error("{}", tf!("no existe la hoja «{name}» (hojas disponibles: {available})" => "there is no sheet “{name}” (available sheets: {available})"))]
     SheetNotFound { name: String, available: String },
 
     #[error("{what}: {source}")]
@@ -24,22 +25,22 @@ pub enum DataError {
     #[error(transparent)]
     Range(#[from] RangeError),
 
-    #[error("la celda {cell} contiene «{value}», que no es un número")]
+    #[error("{}", tf!("la celda {cell} contiene «{value}», que no es un número" => "cell {cell} contains “{value}”, which is not a number"))]
     NotNumeric { cell: String, value: String },
 
-    #[error("{what} tienen distinto número de celdas ({a} y {b})")]
+    #[error("{}", tf!("{what} tienen distinto número de celdas ({a} y {b})" => "{what} have different numbers of cells ({a} and {b})"))]
     LengthMismatch { what: String, a: usize, b: usize },
 
-    #[error("falta el error de {axis} en la celda {cell}")]
+    #[error("{}", tf!("falta el error de {axis} en la celda {cell}" => "the error of {axis} is missing in cell {cell}"))]
     MissingError { axis: &'static str, cell: String },
 
-    #[error("error de {axis} inválido ({detail}): debe ser un número ≥ 0")]
+    #[error("{}", tf!("error de {axis} inválido ({detail}): debe ser un número ≥ 0" => "invalid error of {axis} ({detail}): it must be a number ≥ 0"))]
     InvalidError { axis: &'static str, detail: String },
 
-    #[error("no hay ninguna fila con x e y a la vez")]
+    #[error("{}", t("no hay ninguna fila con x e y a la vez", "there is no row with both x and y"))]
     NoData,
 
-    #[error("serie «{series}»: {source}")]
+    #[error("{}", tf!("serie «{series}»: {source}" => "series “{series}”: {source}"))]
     InSeries {
         series: String,
         #[source]

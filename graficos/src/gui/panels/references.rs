@@ -1,5 +1,6 @@
 //! Pestaña Referencias: curvas teóricas fijas para comparar con los datos.
 
+use crate::i18n::t;
 use egui::{RichText, Ui};
 
 use crate::config::{NamedValue, ReferenceFunction};
@@ -27,28 +28,28 @@ impl FisGrafApp {
         if self.selected_reference.is_none_or(|id| !self.project.references.iter().any(|r| r.id == id)) {
             self.selected_reference = self.project.references.first().map(|r| r.id);
         }
-        ui.heading("Funciones de referencia");
-        ui.weak("Curvas teóricas fijas (sin ajuste) para comparar con las mediciones.");
+        ui.heading(t("Funciones de referencia", "Reference functions"));
+        ui.weak(t("Curvas teóricas fijas (sin ajuste) para comparar con las mediciones.", "Fixed theoretical curves (no fitting) to compare with the measurements."));
         let sel = self.selected_reference.filter(|id| self.project.references.iter().any(|r| r.id == *id));
         ui.horizontal(|ui| {
-            if ui.button("+ Nueva referencia").clicked() {
+            if ui.button(t("+ Nueva referencia", "+ New reference")).clicked() {
                 self.add_reference();
             }
             if let Some(id) = sel {
-                if ui.button("Duplicar").clicked() {
+                if ui.button(t("Duplicar", "Duplicate")).clicked() {
                     let pos = self.project.references.iter().position(|r| r.id == id).expect("existe");
                     let mut copy = self.project.references[pos].clone();
                     copy.id = self.project.next_id();
                     self.selected_reference = Some(copy.id);
                     self.project.references.insert(pos + 1, copy);
                 }
-                if ui.button("Eliminar").clicked() {
+                if ui.button(t("Eliminar", "Delete")).clicked() {
                     self.remove_reference(id);
                 }
             }
         });
         if self.project.references.is_empty() {
-            ui.label("No hay funciones de referencia.");
+            ui.label(t("No hay funciones de referencia.", "There are no reference functions."));
             return;
         }
         for r in &mut self.project.references {
@@ -71,32 +72,32 @@ impl FisGrafApp {
 fn reference_editor(ui: &mut Ui, r: &mut ReferenceFunction, comma: bool) {
     let id = r.id;
     egui::Grid::new(("referencia", id)).num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
-        ui.label("Leyenda (LaTeX)");
+        ui.label(t("Leyenda (LaTeX)", "Legend (LaTeX)"));
         ui.vertical(|ui| {
-            ui.add(egui::TextEdit::singleline(&mut r.label).hint_text("vacío = la ecuación").desired_width(240.0));
-            ui.checkbox(&mut r.show_in_legend, "En la leyenda");
+            ui.add(egui::TextEdit::singleline(&mut r.label).hint_text(t("vacío = la ecuación", "empty = the equation")).desired_width(240.0));
+            ui.checkbox(&mut r.show_in_legend, t("En la leyenda", "In the legend"));
         });
         ui.end_row();
-        ui.label("Ecuación");
+        ui.label(t("Ecuación", "Equation"));
         ui.add(egui::TextEdit::singleline(&mut r.expression).font(egui::TextStyle::Monospace).desired_width(260.0));
         ui.end_row();
         ui.label("Variable");
         ui.add(egui::TextEdit::singleline(&mut r.variable).desired_width(80.0));
         ui.end_row();
-        ui.label("LaTeX propio");
-        ui.add(egui::TextEdit::singleline(&mut r.latex_override).hint_text("vacío = automático").desired_width(260.0));
+        ui.label(t("LaTeX propio", "Custom LaTeX"));
+        ui.add(egui::TextEdit::singleline(&mut r.latex_override).hint_text(t("vacío = automático", "empty = automatic")).desired_width(260.0));
         ui.end_row();
     });
 
     ui.add_space(4.0);
-    ui.strong("Constantes");
+    ui.strong(t("Constantes", "Constants"));
     let mut remove = None;
     egui::Grid::new(("constantes", id)).spacing([8.0, 4.0]).show(ui, |ui| {
         for (k, c) in r.constants.iter_mut().enumerate() {
             ui.add(egui::TextEdit::singleline(&mut c.name).desired_width(70.0));
             ui.label("=");
             number(ui, &mut c.value);
-            if ui.small_button("✖").on_hover_text("Quitar").clicked() {
+            if ui.small_button("✖").on_hover_text(t("Quitar", "Remove")).clicked() {
                 remove = Some(k);
             }
             ui.end_row();
@@ -107,14 +108,14 @@ fn reference_editor(ui: &mut Ui, r: &mut ReferenceFunction, comma: bool) {
     }
     let known: Vec<String> = r.constants.iter().map(|c| c.name.clone()).collect();
     ui.horizontal(|ui| {
-        if ui.button("+ Constante").clicked() {
+        if ui.button(t("+ Constante", "+ Constant")).clicked() {
             r.constants.push(NamedValue { name: format!("c{}", r.constants.len() + 1), value: 1.0 });
         }
         if let Ok(missing) = suggest_parameters(&r.expression, &r.variable, &known)
             && !missing.is_empty()
         {
-            ui.colored_label(WARN_COLOR, format!("Sin valor: {}", missing.join(", ")));
-            if ui.button("Agregarlas").clicked() {
+            ui.colored_label(WARN_COLOR, tf!("Sin valor: {}" => "No value: {}", missing.join(", ")));
+            if ui.button(t("Agregarlas", "Add them")).clicked() {
                 r.constants.extend(missing.into_iter().map(|name| NamedValue { name, value: 1.0 }));
             }
         }
@@ -136,21 +137,21 @@ fn reference_editor(ui: &mut Ui, r: &mut ReferenceFunction, comma: bool) {
     }
 
     ui.add_space(6.0);
-    ui.strong("Curva");
+    ui.strong(t("Curva", "Curve"));
     line_style_edit(ui, (id, "linea"), &mut r.line, None);
     ui.horizontal(|ui| {
         let mut manual = r.domain.is_some();
-        if ui.checkbox(&mut manual, "Dominio manual").on_hover_text("Por defecto cubre todo el eje x").changed() {
+        if ui.checkbox(&mut manual, t("Dominio manual", "Manual domain")).on_hover_text(t("Por defecto cubre todo el eje x", "By default it covers the whole x axis")).changed() {
             r.domain = manual.then_some((0.0, 1.0));
         }
         if let Some((a, b)) = &mut r.domain {
             number(ui, a);
-            ui.label("a");
+            ui.label(t("a", "to"));
             number(ui, b);
         }
     });
     ui.horizontal(|ui| {
-        ui.label("Puntos de la curva");
+        ui.label(t("Puntos de la curva", "Curve points"));
         ui.add(egui::DragValue::new(&mut r.samples).range(2..=5000));
     });
 }

@@ -17,6 +17,7 @@ pub mod text;
 pub mod widgets;
 pub mod worker;
 
+use crate::i18n::{Lang, Tr, lang, t};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -41,15 +42,15 @@ pub enum Tab {
     Propagation,
 }
 
-const TABS: [(Tab, &str); 8] = [
-    (Tab::Data, "Datos"),
-    (Tab::Series, "Series"),
-    (Tab::Fits, "Ajustes"),
-    (Tab::References, "Referencias"),
-    (Tab::Axes, "Ejes"),
-    (Tab::Style, "Estilo"),
-    (Tab::Export, "Exportar"),
-    (Tab::Propagation, "Propagación"),
+const TABS: [(Tab, Tr); 8] = [
+    (Tab::Data, Tr("Datos", "Data")),
+    (Tab::Series, Tr("Series", "Series")),
+    (Tab::Fits, Tr("Ajustes", "Fits")),
+    (Tab::References, Tr("Referencias", "References")),
+    (Tab::Axes, Tr("Ejes", "Axes")),
+    (Tab::Style, Tr("Estilo", "Style")),
+    (Tab::Export, Tr("Exportar", "Export")),
+    (Tab::Propagation, Tr("Propagación", "Propagation")),
 ];
 
 /// Acción que espera confirmación porque hay cambios sin guardar.
@@ -110,6 +111,8 @@ pub struct FisGrafApp {
     latex_preview: latex_preview::LatexPreview,
     /// Ventana «Acerca de» abierta.
     pub show_about: bool,
+    /// Idioma con que se hicieron los últimos cálculos.
+    lang: Lang,
 }
 
 impl Default for FisGrafApp {
@@ -145,6 +148,7 @@ impl Default for FisGrafApp {
             calculator: Default::default(),
             latex_preview: Default::default(),
             show_about: false,
+            lang: lang(),
         }
     }
 }
@@ -194,14 +198,14 @@ impl FisGrafApp {
 
     pub fn new_project(&mut self) {
         self.replace_project(ProjectConfig::default(), None);
-        self.info("Proyecto nuevo");
+        self.info(t("Proyecto nuevo", "New project"));
     }
 
     pub fn open_path(&mut self, path: &Path) {
         match ProjectConfig::load(path) {
             Ok(p) => {
                 self.replace_project(p, Some(path.to_owned()));
-                self.info(format!("Abierto {}", path.display()));
+                self.info(tf!("Abierto {}" => "Opened {}", path.display()));
             }
             Err(e) => self.error(format!("{e:#}")),
         }
@@ -216,7 +220,7 @@ impl FisGrafApp {
     }
 
     pub fn save_as(&mut self) -> bool {
-        let mut dialog = rfd::FileDialog::new().add_filter("Proyecto FisGraf", &["json"]).set_file_name(format!("grafico.{PROJECT_EXTENSION}"));
+        let mut dialog = rfd::FileDialog::new().add_filter(t("Proyecto FisGraf", "FisGraf project"), &["json"]).set_file_name(format!("grafico.{PROJECT_EXTENSION}"));
         if let Some(dir) = self.path.as_ref().and_then(|p| p.parent()) {
             dialog = dialog.set_directory(dir);
         }
@@ -236,7 +240,7 @@ impl FisGrafApp {
             Ok(()) => {
                 self.saved = self.project.clone();
                 self.path = Some(path.to_owned());
-                self.info(format!("Guardado {}", path.display()));
+                self.info(tf!("Guardado {}" => "Saved {}", path.display()));
                 true
             }
             Err(e) => {
@@ -286,7 +290,18 @@ impl FisGrafApp {
         self.loaded_excel = None;
         self.sync_workbook();
         if self.workbook.is_some() {
-            self.info("Excel recargado");
+            self.info(t("Excel recargado", "Excel reloaded"));
+        }
+    }
+
+    /// Si cambió el idioma, rehace los cálculos: sus avisos y los textos del
+    /// gráfico («Ajuste», «Residuos»…) dependen de él.
+    fn sync_language(&mut self) {
+        if self.lang != lang() {
+            self.lang = lang();
+            self.loaded_excel = None;
+            self.sync_workbook();
+            self.worker.invalidate(&self.project);
         }
     }
 
@@ -304,7 +319,7 @@ impl FisGrafApp {
             Pending::New => self.new_project(),
             Pending::Open(Some(p)) => self.open_path(&p),
             Pending::Open(None) => {
-                if let Some(p) = rfd::FileDialog::new().add_filter("Proyecto FisGraf", &["json"]).pick_file() {
+                if let Some(p) = rfd::FileDialog::new().add_filter(t("Proyecto FisGraf", "FisGraf project"), &["json"]).pick_file() {
                     self.open_path(&p);
                 }
             }
@@ -339,16 +354,16 @@ impl FisGrafApp {
 
     fn menu(&mut self, ui: &mut Ui) {
         egui::MenuBar::new().ui(ui, |ui| {
-            ui.menu_button("Archivo", |ui| {
-                if ui.button("Nuevo                Ctrl+N").clicked() {
+            ui.menu_button(t("Archivo", "File"), |ui| {
+                if ui.button(t("Nuevo                Ctrl+N", "New                   Ctrl+N")).clicked() {
                     self.request(Pending::New);
                     ui.close();
                 }
-                if ui.button("Abrir…               Ctrl+O").clicked() {
+                if ui.button(t("Abrir…               Ctrl+O", "Open…                Ctrl+O")).clicked() {
                     self.request(Pending::Open(None));
                     ui.close();
                 }
-                for (title, folder) in [("Abrir ejemplo", ["examples", "proyectos"]), ("Abrir datos de prueba", ["datos_de_prueba", "proyectos"])] {
+                for (title, folder) in [(t("Abrir ejemplo", "Open example"), ["examples", "proyectos"]), (t("Abrir datos de prueba", "Open test data"), ["datos_de_prueba", "proyectos"])] {
                     let found = bundled_projects(&folder);
                     if found.is_empty() {
                         continue;
@@ -363,32 +378,33 @@ impl FisGrafApp {
                     });
                 }
                 ui.separator();
-                if ui.button("Guardar              Ctrl+S").clicked() {
+                if ui.button(t("Guardar              Ctrl+S", "Save                   Ctrl+S")).clicked() {
                     self.save();
                     ui.close();
                 }
-                if ui.button("Guardar como…  Ctrl+Mayús+S").clicked() {
+                if ui.button(t("Guardar como…  Ctrl+Mayús+S", "Save as…       Ctrl+Shift+S")).clicked() {
                     self.save_as();
                     ui.close();
                 }
                 ui.separator();
-                if ui.button("Salir").clicked() {
+                if ui.button(t("Salir", "Exit")).clicked() {
                     ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
                     ui.close();
                 }
             });
-            ui.menu_button("Editar", |ui| {
-                if ui.add_enabled(self.history.can_undo(), egui::Button::new("Deshacer   Ctrl+Z")).clicked() {
+            ui.menu_button(t("Editar", "Edit"), |ui| {
+                if ui.add_enabled(self.history.can_undo(), egui::Button::new(t("Deshacer   Ctrl+Z", "Undo   Ctrl+Z"))).clicked() {
                     self.undo();
                     ui.close();
                 }
-                if ui.add_enabled(self.history.can_redo(), egui::Button::new("Rehacer     Ctrl+Y")).clicked() {
+                if ui.add_enabled(self.history.can_redo(), egui::Button::new(t("Rehacer     Ctrl+Y", "Redo    Ctrl+Y"))).clicked() {
                     self.redo();
                     ui.close();
                 }
             });
-            ui.menu_button("Ayuda", |ui| {
-                if ui.button("Acerca de FisGraf…").clicked() {
+            crate::i18n::menu(ui);
+            ui.menu_button(t("Ayuda", "Help"), |ui| {
+                if ui.button(t("Acerca de FisGraf…", "About FisGraf…")).clicked() {
                     self.show_about = true;
                     ui.close();
                 }
@@ -396,12 +412,12 @@ impl FisGrafApp {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if self.worker.is_busy() {
                     ui.spinner();
-                    ui.label("Calculando…");
+                    ui.label(t("Calculando…", "Calculating…"));
                 } else if self.latex_preview.is_busy() {
                     ui.spinner();
-                    ui.label("Compilando LaTeX…");
+                    ui.label(t("Compilando LaTeX…", "Compiling LaTeX…"));
                 } else if let Some(o) = &self.worker.latest {
-                    ui.weak(format!("Calculado en {} ms", o.elapsed.as_millis()));
+                    ui.weak(tf!("Calculado en {} ms" => "Calculated in {} ms", o.elapsed.as_millis()));
                 }
             });
         });
@@ -410,7 +426,7 @@ impl FisGrafApp {
     fn tabs(&mut self, ui: &mut Ui) {
         ui.horizontal_wrapped(|ui| {
             for (tab, name) in TABS {
-                ui.selectable_value(&mut self.tab, tab, RichText::new(name).strong());
+                ui.selectable_value(&mut self.tab, tab, RichText::new(name.get()).strong());
             }
         });
         ui.separator();
@@ -430,11 +446,11 @@ impl FisGrafApp {
         let warnings = self.worker.latest.as_ref().map_or(0, |o| o.scene.warnings.len());
         let errors = self.messages.iter().filter(|m| m.error).count() + usize::from(self.workbook_error.is_some());
         ui.horizontal(|ui| {
-            ui.selectable_value(&mut self.show_results, true, RichText::new("Resultados").strong());
+            ui.selectable_value(&mut self.show_results, true, RichText::new(t("Resultados", "Results")).strong());
             let label = match (warnings, errors) {
-                (0, 0) => "Mensajes".to_owned(),
-                (w, 0) => format!("Mensajes (⚠ {w})"),
-                (w, e) => format!("Mensajes (⚠ {w}, ✖ {e})"),
+                (0, 0) => t("Mensajes", "Messages").to_owned(),
+                (w, 0) => tf!("Mensajes (⚠ {w})" => "Messages (⚠ {w})"),
+                (w, e) => tf!("Mensajes (⚠ {w}, ✖ {e})" => "Messages (⚠ {w}, ✖ {e})"),
             };
             ui.selectable_value(&mut self.show_results, false, RichText::new(label).strong());
         });
@@ -467,17 +483,17 @@ impl FisGrafApp {
         let Some(action) = self.pending.clone() else { return };
         let mut choice = None;
         egui::Modal::new(egui::Id::unique("confirmar_cambios")).show(ui.ctx(), |ui| {
-            ui.heading("Hay cambios sin guardar");
-            ui.label("¿Quieres guardar el proyecto antes de continuar?");
+            ui.heading(t("Hay cambios sin guardar", "There are unsaved changes"));
+            ui.label(t("¿Quieres guardar el proyecto antes de continuar?", "Do you want to save the project before continuing?"));
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                if ui.button("Guardar").clicked() {
+                if ui.button(t("Guardar", "Save")).clicked() {
                     choice = Some(1);
                 }
-                if ui.button("No guardar").clicked() {
+                if ui.button(t("No guardar", "Don't save")).clicked() {
                     choice = Some(2);
                 }
-                if ui.button("Cancelar").clicked() {
+                if ui.button(t("Cancelar", "Cancel")).clicked() {
                     choice = Some(3);
                 }
             });
@@ -506,6 +522,7 @@ impl FisGrafApp {
             ui.ctx().set_theme(egui::Theme::Dark);
             self.fonts_installed = true;
         }
+        self.sync_language();
         self.sync_workbook();
         self.poll_export();
         self.shortcuts(ui);
@@ -515,10 +532,10 @@ impl FisGrafApp {
         egui::Panel::left("controles").resizable(true).default_size(470.0).min_size(320.0).show(ui, |ui| self.tabs(ui));
         egui::CentralPanel::default_margins().show(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut self.latex_view, false, RichText::new("Vista rápida").strong())
-                    .on_hover_text("Instantánea y aproximada (egui)");
-                ui.selectable_value(&mut self.latex_view, true, RichText::new("Vista LaTeX").strong())
-                    .on_hover_text("El gráfico final, compilado con LaTeX (tarda unos segundos)");
+                ui.selectable_value(&mut self.latex_view, false, RichText::new(t("Vista rápida", "Quick view")).strong())
+                    .on_hover_text(t("Instantánea y aproximada (egui)", "Instant and approximate (egui)"));
+                ui.selectable_value(&mut self.latex_view, true, RichText::new(t("Vista LaTeX", "LaTeX view")).strong())
+                    .on_hover_text(t("El gráfico final, compilado con LaTeX (tarda unos segundos)", "The final plot, compiled with LaTeX (takes a few seconds)"));
             });
             ui.separator();
             if self.latex_view {
@@ -531,7 +548,7 @@ impl FisGrafApp {
             }
         });
         self.confirm_modal(ui);
-        about::show(ui, &mut self.show_about, "FisGraf", "Gráficos de datos de física con ajustes, incertidumbres y LaTeX.");
+        about::show(ui, &mut self.show_about, "FisGraf", t("Gráficos de datos de física con ajustes, incertidumbres y LaTeX.", "Physics data plots with fits, uncertainties and LaTeX."));
 
         let ctx = ui.ctx().clone();
         // Cierre de la ventana con cambios sin guardar.
@@ -555,7 +572,7 @@ impl FisGrafApp {
             ctx.request_repaint_after(wait);
         }
 
-        let name = self.path.as_ref().and_then(|p| p.file_name()).map_or("Sin título".into(), |n| n.to_string_lossy().into_owned());
+        let name = self.path.as_ref().and_then(|p| p.file_name()).map_or(t("Sin título", "Untitled").into(), |n| n.to_string_lossy().into_owned());
         let title = format!("{}{name} — FisGraf", if self.is_dirty() { "● " } else { "" });
         if title != self.title {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));
